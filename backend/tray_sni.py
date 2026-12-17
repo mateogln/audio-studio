@@ -36,6 +36,7 @@ SNI_XML = """
     <signal name="NewIcon"/>
     <signal name="NewAttentionIcon"/>
     <signal name="NewOverlayIcon"/>
+    <signal name="NewToolTip"/>
     <signal name="NewStatus">
       <arg type="s" name="status"/>
     </signal>
@@ -58,6 +59,7 @@ SNI_XML = """
     <property name="AttentionIconName" type="s" access="read"/>
     <property name="AttentionIconPixmap" type="a(iiay)" access="read"/>
     <property name="AttentionMovieName" type="s" access="read"/>
+    <property name="ToolTip" type="(sa(iiay)ss)" access="read"/>
   </interface>
 </node>
 """
@@ -121,6 +123,27 @@ DBUSMENU_XML = """
 </node>
 """
 
+BUILTIN_TRAY_PRESETS: list[tuple[int, str, str]] = [
+    (10, "music_bs2b", "Musique BS2B"),
+    (11, "pure_direct", "Pure Direct"),
+    (12, "cinema_precise", "Cinéma Précis"),
+    (13, "cinema_wide", "Cinéma Large"),
+    (14, "gaming_competitive", "Gaming"),
+    (15, "night_dialogue", "Nuit / Dialogues"),
+]
+
+
+def _run_once(fn: Callable[[], object]) -> bool:
+    """Execute a callback once on the GLib main loop and ALWAYS return GLib.SOURCE_REMOVE.
+
+    Prevents infinite 100%-CPU loops when callbacks return truthy values (e.g. dicts/tuples).
+    """
+    try:
+        fn()
+    except Exception:
+        pass
+    return GLib.SOURCE_REMOVE
+
 
 class StatusNotifierTray:
     """Native GNOME/KDE StatusNotifierItem + D-BusMenu tray controller using Gio.DBusConnection."""
@@ -128,12 +151,13 @@ class StatusNotifierTray:
     def __init__(
         self,
         icon_theme_dir: Path,
-        on_toggle_window: Callable[[], None],
-        on_toggle_bypass: Callable[[], None],
-        on_apply_preset: Callable[[str], None],
-        on_restore_a2dp: Callable[[], None],
-        on_quit: Callable[[], None],
+        on_toggle_window: Callable[[], object],
+        on_toggle_bypass: Callable[[], object],
+        on_apply_preset: Callable[[str], object],
+        on_restore_a2dp: Callable[[], object],
+        on_quit: Callable[[], object],
         get_summary: Callable[[], dict],
+        on_toggle_eco: Optional[Callable[[], object]] = None,
         register_watcher: bool = True,
     ) -> None:
         self.icon_theme_dir = icon_theme_dir
@@ -142,14 +166,18 @@ class StatusNotifierTray:
         self.on_apply_preset = on_apply_preset
         self.on_restore_a2dp = on_restore_a2dp
         self.on_quit = on_quit
+        self.on_toggle_eco = on_toggle_eco
         self.get_summary = get_summary
         self.register_watcher = register_watcher
 
         self.bus_name = f"org.freedesktop.StatusNotifierItem-{os.getpid()}-1"
         self.conn: Optional[Gio.DBusConnection] = None
         self.owner_id: int = 0
+        self.watcher_id: int = 0
         self.reg_ids: list[int] = []
         self.revision = 1
+        self._last_sent_revision = 1
+        self._dynamic_preset_ids: dict[int, str] = {}
 
     def start(self) -> None:
         try:
@@ -180,19 +208,29 @@ class StatusNotifierTray:
                 self._on_name_acquired,
                 None,
             )
+
+            # Auto re-register if GNOME Shell / StatusNotifierWatcher restarts or unlocks
+            if self.register_watcher:
+                self.watcher_id = Gio.bus_watch_name_on_connection(
+                    self.conn,
+                    "org.kde.StatusNotifierWatcher",
+                    Gio.BusNameWatcherFlags.NONE,
+                    self._on_watcher_appeared,
+                    None,
+                )
         except Exception:
             pass
 
-    def _on_name_acquired(self, conn: Gio.DBusConnection, name: str) -> None:
-        if not self.register_watcher:
+    def _register_with_watcher(self) -> None:
+        if not self.register_watcher or not self.conn:
             return
         try:
-            conn.call(
+            self.conn.call(
                 "org.kde.StatusNotifierWatcher",
                 "/StatusNotifierWatcher",
                 "org.kde.StatusNotifierWatcher",
                 "RegisterStatusNotifierItem",
-                GLib.Variant("(s)", (name,)),
+                GLib.Variant("(s)", (self.bus_name,)),
                 None,
                 Gio.DBusCallFlags.NONE,
                 -1,
@@ -202,11 +240,19 @@ class StatusNotifierTray:
         except Exception:
             pass
 
+    def _on_name_acquired(self, conn: Gio.DBusConnection, name: str) -> None:
+        self._register_with_watcher()
+
+    def _on_watcher_appeared(self, conn: Gio.DBusConnection, name: str, owner: str) -> None:
+        self._register_with_watcher()
+
     def refresh_menu(self) -> None:
         if not self.conn:
             return
         self.revision += 1
         try:
+            summary = self.get_summary()
+            status = "NeedsAttention" if summary.get("hfp_warning") else "Active"
             self.conn.emit_signal(
                 None,
                 "/MenuBar",
@@ -214,10 +260,37 @@ class StatusNotifierTray:
                 "LayoutUpdated",
                 GLib.Variant("(ui)", (self.revision, 0)),
             )
+            self.conn.emit_signal(
+                None,
+                "/StatusNotifierItem",
+                "org.kde.StatusNotifierItem",
+                "NewStatus",
+                GLib.Variant("(s)", (status,)),
+            )
+            self.conn.emit_signal(
+                None,
+                "/StatusNotifierItem",
+                "org.kde.StatusNotifierItem",
+                "NewToolTip",
+                None,
+            )
+            self.conn.emit_signal(
+                None,
+                "/StatusNotifierItem",
+                "org.kde.StatusNotifierItem",
+                "NewTitle",
+                None,
+            )
         except Exception:
             pass
 
     def stop(self) -> None:
+        if self.watcher_id:
+            try:
+                Gio.bus_unwatch_name(self.watcher_id)
+            except Exception:
+                pass
+            self.watcher_id = 0
         if self.conn:
             for rid in self.reg_ids:
                 try:
@@ -234,8 +307,28 @@ class StatusNotifierTray:
 
     def _on_sni_call(self, conn, sender, obj_path, iface, method, params, invocation) -> None:
         if method in ("Activate", "SecondaryActivate"):
-            GLib.idle_add(self.on_toggle_window)
+            GLib.idle_add(_run_once, self.on_toggle_window)
         invocation.return_value(None)
+
+    def _build_tooltip(self) -> tuple[str, list, str, str]:
+        summary = self.get_summary()
+        out_label = str(summary.get("output_label", "Audio actif"))
+        bypass_on = bool(summary.get("bypass_on", False))
+        hfp_warn = bool(summary.get("hfp_warning", False))
+        preset_name = str(summary.get("preset_name") or summary.get("preset_id") or "")
+        eco_on = bool(summary.get("eco_mode", False))
+
+        if hfp_warn:
+            state_txt = "Alerte Bluetooth HFP (qualité réduite)"
+        elif bypass_on:
+            state_txt = "Bypass A/B actif"
+        else:
+            state_txt = "DSP actif" + (" (Éco)" if eco_on else "")
+
+        subtitle_parts = [state_txt, out_label]
+        if preset_name:
+            subtitle_parts.append(f"Profil : {preset_name}")
+        return ("xm2-spatial-studio", [], "XM2 Spatial Studio", " · ".join(subtitle_parts))
 
     def _on_sni_get_prop(self, conn, sender, obj_path, iface, prop_name):
         if prop_name == "Category":
@@ -245,7 +338,8 @@ class StatusNotifierTray:
         if prop_name == "Title":
             return GLib.Variant("s", "XM2 Spatial Studio")
         if prop_name == "Status":
-            return GLib.Variant("s", "Active")
+            summary = self.get_summary()
+            return GLib.Variant("s", "NeedsAttention" if summary.get("hfp_warning") else "Active")
         if prop_name == "WindowId":
             return GLib.Variant("i", 0)
         if prop_name == "IconName":
@@ -260,6 +354,8 @@ class StatusNotifierTray:
             return GLib.Variant("a(iiay)", [])
         if prop_name in ("OverlayIconName", "AttentionIconName", "AttentionMovieName"):
             return GLib.Variant("s", "")
+        if prop_name == "ToolTip":
+            return GLib.Variant("(sa(iiay)ss)", self._build_tooltip())
         return None
 
     def _menu_items(self) -> list[dict]:
@@ -269,27 +365,65 @@ class StatusNotifierTray:
         active_preset = str(summary.get("preset_id", ""))
         hfp_warn = bool(summary.get("hfp_warning", False))
         win_visible = bool(summary.get("window_visible", True))
+        eco_mode = bool(summary.get("eco_mode", False))
 
-        items = [
-            {"id": 1, "label": f"Sortie : {out_label}", "enabled": False},
-            {"id": 2, "label": "Masquer la fenêtre" if win_visible else "Ouvrir XM2 Spatial Studio", "enabled": True},
-            {"id": 3, "label": "Bypass A/B (Égalisé)", "enabled": True, "toggle-type": "checkmark", "toggle-state": 1 if bypass_on else 0},
-            {"id": 4, "type": "separator"},
+        status_badge = "Bypass" if bypass_on else "DSP actif"
+        items: list[dict] = [
+            {"id": 1, "label": f"{status_badge} · {out_label}", "enabled": False},
+            {
+                "id": 2,
+                "label": "Masquer la fenêtre" if win_visible else "Ouvrir XM2 Spatial Studio",
+                "enabled": True,
+            },
+            {
+                "id": 3,
+                "label": "Bypass A/B (Égalisé)",
+                "enabled": True,
+                "toggle-type": "checkmark",
+                "toggle-state": 1 if bypass_on else 0,
+            },
         ]
 
-        presets = [
-            (10, "music_bs2b", "Preset : Musique BS2B"),
-            (11, "pure_direct", "Preset : Pure Direct"),
-            (12, "cinema_precise", "Preset : Cinéma Précis"),
-            (13, "cinema_wide", "Preset : Cinéma Large"),
-            (14, "gaming_competitive", "Preset : Gaming"),
-            (15, "night_dialogue", "Preset : Nuit / Dialogues"),
-        ]
-        for item_id, pid, lbl in presets:
+        if self.on_toggle_eco is not None:
+            items.append(
+                {
+                    "id": 5,
+                    "label": "Mode Éco (pause FFT/VU)",
+                    "enabled": True,
+                    "toggle-type": "checkmark",
+                    "toggle-state": 1 if eco_mode else 0,
+                }
+            )
+
+        items.append({"id": 4, "type": "separator"})
+
+        # Built-in presets retain stable IDs 10..15; custom user presets get dynamic IDs 100+
+        self._dynamic_preset_ids.clear()
+        builtin_ids = {pid for _, pid, _ in BUILTIN_TRAY_PRESETS}
+        for item_id, pid, lbl in BUILTIN_TRAY_PRESETS:
+            self._dynamic_preset_ids[item_id] = pid
             items.append(
                 {
                     "id": item_id,
-                    "label": lbl,
+                    "label": f"Preset : {lbl}",
+                    "enabled": True,
+                    "toggle-type": "radio",
+                    "toggle-state": 1 if active_preset == pid else 0,
+                }
+            )
+
+        extra_presets = summary.get("custom_presets") or []
+        for idx, cp in enumerate(extra_presets[:12]):
+            pid = str(cp.get("id", ""))
+            name = str(cp.get("name", pid))
+            if not pid or pid in builtin_ids:
+                continue
+            cid = 100 + idx
+            self._dynamic_preset_ids[cid] = pid
+            items.append(
+                {
+                    "id": cid,
+                    "label": f"★ {name}",
                     "enabled": True,
                     "toggle-type": "radio",
                     "toggle-state": 1 if active_preset == pid else 0,
@@ -331,6 +465,7 @@ class StatusNotifierTray:
                 children = [] if int(recursion_depth) == 0 else [self._encode_item(it) for it in items]
                 root_props = {"children-display": GLib.Variant("s", "submenu")}
                 layout = (0, root_props, children)
+                self._last_sent_revision = self.revision
             else:
                 found = next((it for it in items if int(it["id"]) == int(parent_id)), None)
                 item_props = self._item_props_dict(found) if found else {}
@@ -374,11 +509,15 @@ class StatusNotifierTray:
             return
 
         if method == "AboutToShow":
-            invocation.return_value(GLib.Variant("(b)", (False,)))
+            parent_id = int(params.unpack()[0])
+            need_update = parent_id == 0 and self.revision != self._last_sent_revision
+            invocation.return_value(GLib.Variant("(b)", (need_update,)))
             return
 
         if method == "AboutToShowGroup":
-            invocation.return_value(GLib.Variant("(aiai)", ([], [])))
+            ids = [int(x) for x in params.unpack()[0]]
+            updates = [0] if (0 in ids and self.revision != self._last_sent_revision) else []
+            invocation.return_value(GLib.Variant("(aiai)", (updates, [])))
             return
 
         if method == "Event":
@@ -399,25 +538,22 @@ class StatusNotifierTray:
         invocation.return_value(None)
 
     def _dispatch_menu_click(self, item_id: int) -> None:
-        preset_map = {
-            10: "music_bs2b",
-            11: "pure_direct",
-            12: "cinema_precise",
-            13: "cinema_wide",
-            14: "gaming_competitive",
-            15: "night_dialogue",
-        }
+        if not self._dynamic_preset_ids:
+            self._menu_items()
+
         if item_id == 2:
-            GLib.idle_add(self.on_toggle_window)
+            GLib.idle_add(_run_once, self.on_toggle_window)
         elif item_id == 3:
-            GLib.idle_add(self.on_toggle_bypass)
-        elif item_id in preset_map:
-            pid = preset_map[item_id]
-            GLib.idle_add(lambda p=pid: self.on_apply_preset(p))
+            GLib.idle_add(_run_once, self.on_toggle_bypass)
+        elif item_id == 5 and self.on_toggle_eco is not None:
+            GLib.idle_add(_run_once, self.on_toggle_eco)
+        elif item_id in self._dynamic_preset_ids:
+            pid = self._dynamic_preset_ids[item_id]
+            GLib.idle_add(_run_once, lambda p=pid: self.on_apply_preset(p))
         elif item_id == 20:
-            GLib.idle_add(self.on_restore_a2dp)
+            GLib.idle_add(_run_once, self.on_restore_a2dp)
         elif item_id == 99:
-            GLib.idle_add(self.on_quit)
+            GLib.idle_add(_run_once, self.on_quit)
 
     def _on_menu_get_prop(self, conn, sender, obj_path, iface, prop_name):
         if prop_name == "Version":

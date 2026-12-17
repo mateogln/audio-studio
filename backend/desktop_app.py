@@ -16,7 +16,7 @@ from typing import Optional
 import uvicorn
 
 from .autoeq import AutoEqLibrary
-from .config import APP_PID_PATH, RUNTIME_DIR, ensure_dirs
+from .config import APP_PID_PATH, PROJECT_ROOT, RUNTIME_DIR, ensure_dirs
 from .hrir_loader import HrirLibrary
 from .pipewire_manager import PipeWireManager, _set_pdeathsig_sigterm
 from .presets import PresetManager
@@ -70,6 +70,7 @@ def run_studio(headless: bool = False, port: int = 18420) -> int:
         "server": None,
         "visible": not headless,
         "minimized_to_tray": False,
+        "telemetry_before_hide": True,
     }
 
     def terminate_app_window() -> None:
@@ -169,7 +170,7 @@ def run_studio(headless: bool = False, port: int = 18420) -> int:
         ui_state["window_proc"] = proc
         ui_state["visible"] = True
         ui_state["minimized_to_tray"] = False
-        bridge.set_telemetry_enabled(True)
+        bridge.set_telemetry_enabled(bool(ui_state.get("telemetry_before_hide", True)))
 
     def show_window() -> None:
         if cleaned["done"] or headless:
@@ -180,13 +181,14 @@ def run_studio(headless: bool = False, port: int = 18420) -> int:
         else:
             ui_state["visible"] = True
             ui_state["minimized_to_tray"] = False
-            bridge.set_telemetry_enabled(True)
+            bridge.set_telemetry_enabled(bool(ui_state.get("telemetry_before_hide", True)))
         if ui_state["tray"]:
             ui_state["tray"].refresh_menu()
 
     def hide_window() -> None:
         if cleaned["done"] or headless:
             return
+        ui_state["telemetry_before_hide"] = bool(bridge.state.get("telemetry_enabled", True))
         ui_state["minimized_to_tray"] = True
         ui_state["visible"] = False
         terminate_app_window()
@@ -282,21 +284,56 @@ def run_studio(headless: bool = False, port: int = 18420) -> int:
             label = f"{label} ({active['bt_codec'].upper()})"
         elif active and active.get("rate"):
             label = f"{label} ({active['rate']//1000} kHz)"
+        pid = str(bridge.state.get("preset_id", ""))
+        cur_preset = preset_mgr.get(pid)
+        custom_presets = [
+            {"id": p["id"], "name": p["name"]}
+            for p in preset_mgr.list_all()
+            if not p.get("builtin", True)
+        ]
         return {
             "output_label": label,
             "bypass_on": bridge.state.get("bypass_mode", "off") != "off",
-            "preset_id": bridge.state.get("preset_id", ""),
+            "preset_id": pid,
+            "preset_name": cur_preset["name"] if cur_preset else pid,
+            "custom_presets": custom_presets,
+            "eco_mode": not bool(bridge.state.get("telemetry_enabled", True)),
             "hfp_warning": hfp_warn,
             "window_visible": ui_state["visible"],
         }
 
+    def tray_apply_preset(pid: str) -> None:
+        controller.apply_preset(pid)
+        controller._schedule_state_broadcast()
+
+    def tray_restore_a2dp() -> None:
+        pw.restore_a2dp()
+        controller._schedule_state_broadcast()
+
+    def tray_toggle_eco() -> None:
+        next_tel = not bool(bridge.state.get("telemetry_enabled", True))
+        ui_state["telemetry_before_hide"] = next_tel
+        bridge.set_telemetry_enabled(next_tel)
+        controller._schedule_state_broadcast()
+
     icon_theme_dir = Path.home() / ".local" / "share" / "icons"
+    try:
+        src_icon = PROJECT_ROOT / "assets" / "xm2-spatial-studio.svg"
+        dst_icon = icon_theme_dir / "hicolor" / "scalable" / "apps" / "xm2-spatial-studio.svg"
+        if src_icon.is_file():
+            dst_icon.parent.mkdir(parents=True, exist_ok=True)
+            if not dst_icon.is_file() or dst_icon.read_bytes() != src_icon.read_bytes():
+                shutil.copy2(src_icon, dst_icon)
+    except Exception:
+        pass
+
     tray = StatusNotifierTray(
         icon_theme_dir=icon_theme_dir,
         on_toggle_window=toggle_window,
         on_toggle_bypass=controller.toggle_bypass,
-        on_apply_preset=lambda pid: (controller.apply_preset(pid), controller._schedule_state_broadcast()),
-        on_restore_a2dp=lambda: (pw.restore_a2dp(), controller._schedule_state_broadcast()),
+        on_apply_preset=tray_apply_preset,
+        on_restore_a2dp=tray_restore_a2dp,
+        on_toggle_eco=tray_toggle_eco,
         on_quit=full_shutdown,
         get_summary=get_tray_summary,
     )

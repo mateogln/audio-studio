@@ -403,6 +403,8 @@ def create_app(controller: StudioController) -> FastAPI:
     @app.post("/api/telemetry")
     async def toggle_telemetry(body: TelemetryToggleBody) -> Dict[str, Any]:
         controller.bridge.set_telemetry_enabled(body.enabled)
+        if controller.on_tray_refresh:
+            controller.on_tray_refresh()
         return {"telemetry_enabled": body.enabled}
 
     @app.post("/api/window/minimize")
@@ -433,8 +435,13 @@ def create_app(controller: StudioController) -> FastAPI:
                 msg = await ws.receive_json()
                 mtype = msg.get("type")
                 if mtype == "patch" and isinstance(msg.get("data"), dict):
-                    dsp = controller.bridge.update_state(msg["data"])
+                    patch_data = msg["data"]
+                    dsp = controller.bridge.update_state(patch_data)
                     await ws.send_json({"type": "dsp_ack", "data": dsp})
+                    if controller.on_tray_refresh and any(
+                        k in patch_data for k in ("bypass_mode", "preset_id", "telemetry_enabled")
+                    ):
+                        controller.on_tray_refresh()
                 elif mtype == "ping":
                     await ws.send_json({"type": "pong"})
         except WebSocketDisconnect:
