@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Node / Frontend build output
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+# Compiled C DSP binary
+build/
+
+# OS & editor artifacts
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/

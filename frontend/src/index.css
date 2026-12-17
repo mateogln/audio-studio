@@ -1,0 +1,523 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  /* Warm Architectural Matte Palette (Braun / B&O / Sony XM2 Copper) */
+  --bg-canvas: #f5f4f0;
+  --bg-surface: #ffffff;
+  --bg-surface-soft: #faf9f6;
+  --bg-well: #eceae3;
+  --bg-well-hover: #e4e1d8;
+  --border-hairline: rgba(21, 23, 26, 0.085);
+  --border-strong: rgba(21, 23, 26, 0.15);
+  --text-primary: #15171a;
+  --text-secondary: #5c6069;
+  --text-muted: #8e929b;
+
+  /* Restrained Functional Accents — Single Signature Copper + Ink */
+  --accent-ink: #181a1f;
+  --accent-copper: #c2591a;
+  --accent-copper-soft: #fbf2ec;
+  --accent-sage: #2b7a52;
+  --accent-sage-soft: #eef7f2;
+  --accent-crimson: #b83232;
+  --accent-crimson-soft: #fdf2f2;
+
+  /* Motion Design System Tokens — Fast, Crisp, Zero Sluggishness */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Ultra-crisp critically-damped CSS linear() spring (settles fast with zero lazy tail) */
+  --ease-spring-snappy: linear(
+    0, 0.02 2%, 0.08 4.5%, 0.29 10%, 0.67 20%, 0.9 31%,
+    0.99 43%, 1.015 56%, 1.006 72%, 1
+  );
+  --ease-spring-tactile: linear(
+    0, 0.025 2%, 0.1 4.5%, 0.35 10%, 0.78 20%, 0.98 31%,
+    1.035 43%, 1.01 60%, 0.999 78%, 1
+  );
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+  user-select: none;
+}
+
+.font-display {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+.font-technical {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp, flat architectural panel — hairline border, barely-there shadow */
+.studio-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 1px 2px rgba(21, 23, 26, 0.03);
+}
+
+/* Subtle inset surface only when structurally needed (canvas / acoustic meter) */
+.studio-well {
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Crisp architectural popover / modal surface */
+.studio-popover {
+  background: #ffffff;
+  border: 1px solid rgba(21, 23, 26, 0.11);
+  box-shadow:
+    0 4px 10px rgba(21, 23, 26, 0.045),
+    0 18px 38px -12px rgba(21, 23, 26, 0.14);
+}
+
+/* Hairline structural divider */
+.hairline-divider {
+  border-color: var(--border-hairline);
+}
+
+/* ==========================================================================
+   Functional Button Micro-Interaction Grammar
+   ========================================================================== */
+
+.btn-tactile {
+  transition:
+    transform 150ms var(--ease-out-quart),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 160ms ease;
+  will-change: transform;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-primary-motion {
+  transition:
+    transform 150ms var(--ease-out-expo),
+    background-color 150ms ease,
+    box-shadow 160ms ease;
+  will-change: transform;
+}
+
+.btn-primary-motion:hover:not(:disabled) {
+  transform: translateY(-0.5px);
+  box-shadow: 0 3px 10px -2px rgba(21, 23, 26, 0.16);
+}
+
+.btn-primary-motion:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 1px 2px rgba(21, 23, 26, 0.12);
+}
+
+.btn-icon-up svg {
+  transition: transform 200ms var(--ease-out-expo);
+}
+.btn-icon-up:hover svg {
+  transform: translateY(-1.5px);
+}
+
+.btn-icon-down svg {
+  transition: transform 200ms var(--ease-out-expo);
+}
+.btn-icon-down:hover svg {
+  transform: translateY(1.5px);
+}
+
+.btn-icon-add svg {
+  transition: transform 220ms var(--ease-spring-snappy);
+}
+.btn-icon-add:hover svg {
+  transform: rotate(90deg);
+}
+
+.btn-icon-refresh svg {
+  transition: transform 260ms var(--ease-out-expo);
+}
+.btn-icon-refresh:hover svg:not(.animate-spin) {
+  transform: rotate(55deg);
+}
+
+.btn-icon-sweep svg {
+  transition: transform 260ms var(--ease-out-expo);
+}
+.btn-icon-sweep:hover svg {
+  transform: rotate(45deg);
+}
+
+.btn-icon-minimize svg {
+  transition: transform 180ms var(--ease-out-expo);
+}
+.btn-icon-minimize:hover svg {
+  transform: scale(0.86);
+}
+
+.btn-icon-destructive {
+  transition:
+    transform 140ms var(--ease-out-quart),
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.btn-icon-destructive:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.btn-icon-leaf svg {
+  transition: transform 220ms var(--ease-spring-snappy);
+}
+.btn-icon-leaf:hover svg {
+  transform: rotate(-12deg) scale(1.06);
+}
+
+@keyframes softCopperRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(194, 89, 26, 0.34);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(194, 89, 26, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(194, 89, 26, 0);
+  }
+}
+
+.btn-active-pulse {
+  animation: softCopperRing 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* ==========================================================================
+   Toggle Switch Organic Squish Physics
+   ========================================================================== */
+
+.toggle-thumb {
+  transition:
+    transform 190ms var(--ease-snappy),
+    width 110ms var(--ease-out-quart);
+  will-change: transform, width;
+}
+
+/* ==========================================================================
+   Smooth CSS Grid Collapsible Accordion (0fr <-> 1fr)
+   ========================================================================== */
+
+.collapse-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 210ms var(--ease-out-expo),
+    opacity 150ms ease;
+}
+
+.collapse-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.collapse-inner {
+  overflow: hidden;
+  transform: translateY(-3px);
+  transition: transform 210ms var(--ease-out-expo);
+}
+
+.collapse-grid[data-open='true'] > .collapse-inner {
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   Directional Atelier Transitions, Popovers, Modals & Toasts
+   ========================================================================== */
+
+@keyframes viewFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes viewFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-view-in {
+  animation: viewFadeIn 130ms var(--ease-out-expo) both;
+}
+
+.animate-view-right {
+  animation: viewFromRight 150ms var(--ease-out-expo) both;
+}
+
+.animate-view-left {
+  animation: viewFromLeft 150ms var(--ease-out-expo) both;
+}
+
+@keyframes popoverEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes popoverExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.97);
+  }
+}
+
+.animate-popover-in {
+  animation: popoverEnter 200ms var(--ease-out-expo) both;
+}
+
+.animate-popover-out {
+  animation: popoverExit 140ms var(--ease-out-quart) both;
+  pointer-events: none;
+}
+
+@keyframes backdropEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdropExit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+.animate-backdrop-in {
+  animation: backdropEnter 180ms ease-out both;
+}
+.animate-backdrop-out {
+  animation: backdropExit 150ms ease-in both;
+}
+.animate-modal-in {
+  animation: modalEnter 230ms var(--ease-out-expo) both;
+}
+.animate-modal-out {
+  animation: modalExit 150ms var(--ease-out-quart) both;
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes toastExit {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.97);
+  }
+}
+
+.animate-toast-in {
+  animation: toastEnter 260ms var(--ease-spring-snappy) both;
+}
+
+.animate-toast-out {
+  animation: toastExit 180ms var(--ease-out-quart) both;
+}
+
+@keyframes checkPop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-check-pop {
+  animation: checkPop 200ms var(--ease-spring-tactile) both;
+}
+
+/* ==========================================================================
+   Precision Hardware-Inspired Range Slider
+   ========================================================================== */
+
+input[type='range'].soft-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+}
+
+input[type='range'].soft-range::-webkit-slider-runnable-track {
+  height: 3px;
+  background: transparent;
+  border-radius: 999px;
+}
+
+input[type='range'].soft-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5.5px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.75px solid var(--thumb-color, #181a1f);
+  box-shadow: 0 1px 2px rgba(21, 23, 26, 0.22);
+  transition: transform 150ms var(--ease-spring-snappy), box-shadow 150ms ease;
+}
+
+input[type='range'].soft-range:hover::-webkit-slider-thumb {
+  transform: scale(1.14);
+  box-shadow:
+    0 2px 5px rgba(21, 23, 26, 0.22),
+    0 0 0 4px var(--thumb-ring, rgba(24, 26, 31, 0.08));
+}
+
+input[type='range'].soft-range:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+  box-shadow:
+    0 2px 6px rgba(21, 23, 26, 0.26),
+    0 0 0 5px var(--thumb-ring, rgba(24, 26, 31, 0.13));
+}
+
+input[type='range'].soft-range::-moz-range-track {
+  height: 3px;
+  background: transparent;
+  border-radius: 999px;
+}
+
+input[type='range'].soft-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.75px solid var(--thumb-color, #181a1f);
+  box-shadow: 0 1px 2px rgba(21, 23, 26, 0.22);
+  transition: transform 150ms var(--ease-spring-snappy), box-shadow 150ms ease;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(21, 23, 26, 0.14);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(21, 23, 26, 0.26);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

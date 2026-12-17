@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="housing" x1="0" y1="0" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF9F6"/>
+      <stop offset="100%" stop-color="#ECEAE3"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="36" y1="74" x2="92" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D16827"/>
+      <stop offset="50%" stop-color="#C2591A"/>
+      <stop offset="100%" stop-color="#A84A12"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Milled Warm Alabaster Housing -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#housing)" stroke="#15171A" stroke-opacity="0.12" stroke-width="2"/>
+
+  <!-- Subtle Acoustic Reference Ring (Braun / Spatial Stage) -->
+  <circle cx="64" cy="64" r="44" stroke="#15171A" stroke-opacity="0.09" stroke-width="1.5"/>
+  <circle cx="64" cy="64" r="28" stroke="#15171A" stroke-opacity="0.06" stroke-width="1.25" stroke-dasharray="3 4"/>
+
+  <!-- Precision Spatial Azimuth Markers -->
+  <circle cx="64" cy="20" r="2.75" fill="#C2591A"/>
+  <circle cx="29.5" cy="36.5" r="2" fill="#15171A" fill-opacity="0.28"/>
+  <circle cx="98.5" cy="36.5" r="2" fill="#15171A" fill-opacity="0.28"/>
+
+  <!-- Architectural Graphite Headphones Silhouette -->
+  <path d="M 33 66 A 31 31 0 0 1 95 66" stroke="#181A1F" stroke-width="6.5" stroke-linecap="round"/>
+
+  <!-- Left & Right Sculpted Earcups -->
+  <rect x="24" y="61" width="13.5" height="31" rx="6.75" fill="#181A1F"/>
+  <rect x="90.5" y="61" width="13.5" height="31" rx="6.75" fill="#181A1F"/>
+  <!-- Fine Matte Copper Earcup Accent Lines (Sony WH-1000XM2 signature) -->
+  <line x1="28.5" y1="68" x2="28.5" y2="85" stroke="#C2591A" stroke-width="2" stroke-linecap="round" stroke-opacity="0.85"/>
+  <line x1="99.5" y1="68" x2="99.5" y2="85" stroke="#C2591A" stroke-width="2" stroke-linecap="round" stroke-opacity="0.85"/>
+
+  <!-- Signature Parametric Acoustic Curve in Matte Copper -->
+  <path d="M 44 77 C 51 77, 55 56, 64 56 C 73 56, 77 77, 84 77" stroke="url(#copper)" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="64" cy="56" r="4" fill="#FAF9F6" stroke="#C2591A" stroke-width="2.5"/>
+</svg>
