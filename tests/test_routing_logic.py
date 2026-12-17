@@ -173,3 +173,105 @@ def test_presets_crud_and_api_smoke(tmp_path: Path):
     assert r2.json()["dsp"]["autoeq_intensity_pct"] == 75.0
     assert r2.json()["dsp"]["spatial_engine"] == "parametric"
     bridge.close()
+
+
+def test_list_active_streams_never_flickers_to_direct(monkeypatch):
+    """Regression test: transient sink lookup misses or mid-move streams must not bounce DSP -> Direct -> DSP."""
+    pw = PipeWireManager()
+    pw.xm2_sink_id = 120
+    pw.xm2_sink_serial = 999
+    pw.target_hw_sink = "alsa_output.pci-0000_00_1f.3.analog-stereo"
+
+    mock_objs = [
+        {
+            "id": 120,
+            "type": "PipeWire:Interface:Node",
+            "info": {
+                "props": {
+                    "media.class": "Audio/Sink",
+                    "node.name": "xm2_spatial_sink",
+                    "object.serial": "999",
+                }
+            },
+        },
+        {
+            "id": 46,
+            "type": "PipeWire:Interface:Node",
+            "info": {
+                "props": {
+                    "media.class": "Audio/Sink",
+                    "node.name": "alsa_output.pci-0000_00_1f.3.analog-stereo",
+                    "object.serial": "77",
+                }
+            },
+        },
+    ]
+
+    # Case 1: stream matched by node.id (120) instead of serial (999) -> must be "dsp"
+    monkeypatch.setattr("backend.pipewire_manager._run_cmd", lambda *a, **k: (0, ""))
+    monkeypatch.setattr(
+        pw,
+        "_list_raw_sink_inputs",
+        lambda: [
+            {
+                "index": 1,
+                "sink_id": 120,
+                "node_name": "chrome",
+                "app_name": "Google Chrome",
+                "media_name": "YouTube",
+                "channels": 2,
+                "rate": "48000Hz",
+                "corked": False,
+                "is_internal": False,
+            }
+        ],
+    )
+    st = pw.list_active_streams(objs=mock_objs)
+    assert len(st) == 1 and st[0]["routed_to"] == "dsp"
+
+    # Case 2: transient unmapped sink_id (e.g. pw-dump race) -> must stay "dsp", NOT flicker "direct"
+    monkeypatch.setattr(
+        pw,
+        "_list_raw_sink_inputs",
+        lambda: [
+            {
+                "index": 1,
+                "sink_id": 55555,
+                "node_name": "chrome",
+                "app_name": "Google Chrome",
+                "media_name": "YouTube",
+                "channels": 2,
+                "rate": "48000Hz",
+                "corked": False,
+                "is_internal": False,
+            }
+        ],
+    )
+    st_unmapped = pw.list_active_streams(objs=[])
+    assert st_unmapped[0]["routed_to"] == "dsp"
+
+    # Case 3: transient newly-spawned stream on hw sink before route_all_app_streams finishes -> stays "dsp"
+    monkeypatch.setattr(
+        pw,
+        "_list_raw_sink_inputs",
+        lambda: [
+            {
+                "index": 1,
+                "sink_id": 77,
+                "node_name": "chrome",
+                "app_name": "Google Chrome",
+                "media_name": "YouTube",
+                "channels": 2,
+                "rate": "48000Hz",
+                "corked": False,
+                "is_internal": False,
+            }
+        ],
+    )
+    st_mid_move = pw.list_active_streams(objs=mock_objs)
+    assert st_mid_move[0]["routed_to"] == "dsp"
+
+    # Case 4: explicit user "direct" override on hw sink -> cleanly reports "direct"
+    pw._app_stream_overrides["Google Chrome::chrome"] = "direct"
+    st_direct = pw.list_active_streams(objs=mock_objs)
+    assert st_direct[0]["routed_to"] == "direct"

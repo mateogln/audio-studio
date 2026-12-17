@@ -386,6 +386,7 @@ class PipeWireManager:
         self._last_device_switch_cb: Optional[Callable[[str, str], None]] = None
         self._cleaned_up = False
         self._last_profile_key: Optional[str] = None
+        self._last_graph_sig: Optional[Tuple] = None
 
     def _load_device_memory(self) -> Dict[str, Dict]:
         if DEVICE_MEMORY_PATH.is_file():
@@ -775,18 +776,43 @@ context.modules = [
             )
         return out
 
-    def route_all_app_streams(self, objs: Optional[List[Dict]] = None) -> None:
-        objs = objs if objs is not None else query_pw_dump()
-        sink_id_to_name: Dict[int, str] = {}
-        for o in objs:
+    def _build_sink_id_map(self, objs: Optional[List[Dict]] = None) -> Dict[int, str]:
+        """Build an exhaustive sink_id/serial -> node_name lookup table from PipeWire + Pulse compat."""
+        sink_map: Dict[int, str] = {}
+        if self.xm2_sink_id is not None:
+            sink_map[int(self.xm2_sink_id)] = "xm2_spatial_sink"
+        if self.xm2_sink_serial is not None:
+            sink_map[int(self.xm2_sink_serial)] = "xm2_spatial_sink"
+
+        for o in objs or []:
             if o.get("type") == "PipeWire:Interface:Node":
                 props = (o.get("info") or {}).get("props") or {}
                 if props.get("media.class") == "Audio/Sink":
                     sname = str(props.get("node.name", ""))
-                    sink_id_to_name[int(o["id"])] = sname
+                    if not sname:
+                        continue
+                    sink_map[int(o["id"])] = sname
                     if props.get("object.serial") is not None:
-                        sink_id_to_name[int(props["object.serial"])] = sname
+                        sink_map[int(props["object.serial"])] = sname
 
+        # Fallback / authoritative PulseAudio index mapping (matches `pactl list sink-inputs` Sink: <N>)
+        rc, short_out = _run_cmd(["pactl", "list", "short", "sinks"], timeout=1.5)
+        if rc == 0 and short_out:
+            for line in short_out.splitlines():
+                parts = line.split("\t")
+                if len(parts) >= 2 and parts[0].strip().isdigit():
+                    sink_map[int(parts[0].strip())] = parts[1].strip()
+        return sink_map
+
+    def route_all_app_streams(self, objs: Optional[List[Dict]] = None) -> bool:
+        """Ensure every application stream matches its desired route (DSP by default, or Direct override).
+
+        Returns True if one or more streams were moved.
+        """
+        objs = objs if objs is not None else query_pw_dump()
+        sink_id_to_name = self._build_sink_id_map(objs)
+
+        moved = False
         for si in self._list_raw_sink_inputs():
             if si["is_internal"]:
                 continue
@@ -795,7 +821,10 @@ context.modules = [
             desired_sink = self.target_hw_sink if (mode == "direct" and self.target_hw_sink) else "xm2_spatial_sink"
             current_sink = sink_id_to_name.get(si["sink_id"], "")
             if desired_sink and current_sink != desired_sink:
-                _run_cmd(["pactl", "move-sink-input", str(si["index"]), desired_sink])
+                rc, _ = _run_cmd(["pactl", "move-sink-input", str(si["index"]), desired_sink])
+                if rc == 0:
+                    moved = True
+        return moved
 
     def set_hardware_volume(self, sink_name: str, volume_pct: int) -> bool:
         pct = int(max(0, min(100, volume_pct)))
@@ -813,24 +842,29 @@ context.modules = [
                 dest = self.target_hw_sink if (mode == "direct" and self.target_hw_sink) else "xm2_spatial_sink"
                 if dest:
                     _run_cmd(["pactl", "move-sink-input", str(stream_index), dest])
+                    # Give PipeWire/WirePlumber a brief beat to reflect the new sink before snapshotting
+                    time.sleep(0.05)
                 break
 
-    def list_active_streams(self) -> List[Dict]:
-        objs = query_pw_dump()
-        sink_serial_to_name: Dict[int, str] = {}
-        for o in objs:
-            if o.get("type") == "PipeWire:Interface:Node":
-                props = (o.get("info") or {}).get("props") or {}
-                if props.get("media.class") == "Audio/Sink":
-                    serial = int(props.get("object.serial") or o["id"])
-                    sink_serial_to_name[serial] = str(props.get("node.name", ""))
+    def list_active_streams(self, objs: Optional[List[Dict]] = None) -> List[Dict]:
+        objs = objs if objs is not None else query_pw_dump()
+        sink_id_to_name = self._build_sink_id_map(objs)
 
         streams: List[Dict] = []
         for si in self._list_raw_sink_inputs():
             if si["is_internal"]:
                 continue
-            sink_name = sink_serial_to_name.get(si["sink_id"], "")
-            route_mode = "dsp" if sink_name == "xm2_spatial_sink" else "direct"
+            key = self._stream_key(si)
+            sink_name = sink_id_to_name.get(si["sink_id"], "")
+            override = self._app_stream_overrides.get(key)
+            if sink_name == "xm2_spatial_sink":
+                route_mode = "dsp"
+            elif sink_name:
+                # Known physical sink: only report "direct" if user chose direct OR DSP sink isn't running
+                route_mode = "direct" if (override == "direct" or self.xm2_sink_id is None) else "dsp"
+            else:
+                # Transient lookup miss (e.g. pw-dump race): never falsely bounce to "direct"
+                route_mode = override if override in ("dsp", "direct") else "dsp"
             streams.append(
                 {
                     "index": si["index"],
@@ -844,7 +878,7 @@ context.modules = [
                     "rate": si["rate"],
                     "corked": si["corked"],
                     "routed_to": route_mode,
-                    "sink_name": sink_name,
+                    "sink_name": sink_name or ("xm2_spatial_sink" if route_mode == "dsp" else ""),
                 }
             )
         return streams
@@ -948,8 +982,8 @@ context.modules = [
         objs = query_pw_dump()
         sinks = resolve_physical_sinks(objs, include_volumes=True)
         bt = parse_bluetooth_cards(objs)
-        streams = self.list_active_streams()
         xm2_alive = self._locate_xm2_nodes(objs)
+        streams = self.list_active_streams(objs=objs)
 
         active_sink = next((s for s in sinks if s["node_name"] == self.target_hw_sink), None)
         return {
@@ -1052,11 +1086,24 @@ context.modules = [
                     break
 
         # 3. Route any newly spawned application streams into xm2_spatial_sink
-        self.route_all_app_streams(objs)
+        moved = self.route_all_app_streams(objs)
+        if moved:
+            # Wait briefly for PipeWire to settle the moved stream so UI never sees a transient bounce
+            time.sleep(0.06)
         self._notify_device_memory_check(sinks)
 
-        if self.on_state_change:
-            self.on_state_change()
+        # Only broadcast when graph / stream / BT state actually changed (avoids idle 4s churn)
+        streams_now = self.list_active_streams(objs=objs)
+        graph_sig = (
+            self.target_hw_sink,
+            tuple((s["node_name"], s["active_port"], s["bt_codec"]) for s in sinks),
+            tuple((c["card_name"], c["active_profile"], c["is_hfp_warning"], c["battery_pct"]) for c in bt["connected_cards"]),
+            tuple((st["index"], st["app_name"], st["media_name"], st["corked"], st["routed_to"]) for st in streams_now),
+        )
+        if moved or graph_sig != self._last_graph_sig:
+            self._last_graph_sig = graph_sig
+            if self.on_state_change:
+                self.on_state_change()
 
     def shutdown(self) -> None:
         """Idempotent hermetic teardown: restore original sink & clocks, destroy xm2_spatial_sink immediately."""
