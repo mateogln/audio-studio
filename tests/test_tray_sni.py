@@ -6,7 +6,12 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
+from backend.desktop_app import main as desktop_main
 from backend.tray_sni import StatusNotifierTray
+
+
+def test_desktop_app_module_imports_cleanly():
+    assert callable(desktop_main)
 
 
 def test_tray_sni_dbus_methods_and_variant_serialization(tmp_path: Path):

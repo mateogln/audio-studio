@@ -16,7 +16,7 @@ from typing import Optional
 import uvicorn
 
 from .autoeq import AutoEqLibrary
-from .config import APP_PID_PATH, PROJECT_ROOT, RUNTIME_DIR, ensure_dirs
+from .config import APP_PID_PATH, PROJECT_DIR, RUNTIME_DIR, ensure_dirs
 from .hrir_loader import HrirLibrary
 from .pipewire_manager import PipeWireManager, _set_pdeathsig_sigterm
 from .presets import PresetManager
@@ -318,7 +318,7 @@ def run_studio(headless: bool = False, port: int = 18420) -> int:
 
     icon_theme_dir = Path.home() / ".local" / "share" / "icons"
     try:
-        src_icon = PROJECT_ROOT / "assets" / "xm2-spatial-studio.svg"
+        src_icon = PROJECT_DIR / "assets" / "xm2-spatial-studio.svg"
         dst_icon = icon_theme_dir / "hicolor" / "scalable" / "apps" / "xm2-spatial-studio.svg"
         if src_icon.is_file():
             dst_icon.parent.mkdir(parents=True, exist_ok=True)
