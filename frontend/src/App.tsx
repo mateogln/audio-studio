@@ -275,6 +275,9 @@ export function App() {
                   presets={presets}
                   autoeqProfiles={autoeq_profiles}
                   telemetryRef={telemetryRef}
+                  resolvedTheme={resolvedTheme}
+                  focusMode={focusMode}
+                  onToggleFocusMode={() => setFocusMode((v) => !v)}
                   onPatchDsp={patchDsp}
                   onPostAction={safePostAction}
                   onOpenImportAutoEq={() => setModal('autoeq')}
