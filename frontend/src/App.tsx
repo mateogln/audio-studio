@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Headphones, Minimize2 } from 'lucide-react';
 import { ActiveStreamsPanel } from './components/ActiveStreamsPanel';
+import { CommandPalette } from './components/CommandPalette';
 import { CompactDeck } from './components/CompactDeck';
 import { MasteringMeterDock } from './components/MasteringMeterDock';
 import {
@@ -71,6 +72,9 @@ export function App() {
   if (modal) lastModalRef.current = modal;
   const modalPresence = useAnimatedPresence(modal !== null, 150);
 
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const palettePresence = useAnimatedPresence(paletteOpen, 140);
+
   const [toast, setToast] = useState<string | null>(null);
   const lastToastRef = useRef<string>('');
   if (toast) lastToastRef.current = toast;
@@ -94,10 +98,17 @@ export function App() {
     }
   }, []);
 
-  // Global non-intrusive studio keyboard shortcuts: 1/2/3 ateliers, B A/B Match, F Focus, M Compact
+  // Global non-intrusive studio keyboard shortcuts: Ctrl+K palette, 1/2/3 ateliers, B A/B Match, F Focus, M Compact
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (modal !== null) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (modal !== null) return;
+        setPaletteOpen((v) => !v);
+        return;
+      }
+
+      if (modal !== null || paletteOpen) return;
       const target = e.target as HTMLElement | null;
       const isEditing = Boolean(
         target &&
@@ -131,7 +142,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modal, fullState, compactMode, handleTabChange, patchDsp]);
+  }, [modal, paletteOpen, fullState, compactMode, handleTabChange, patchDsp]);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -232,6 +243,7 @@ export function App() {
         compactMode={compactMode}
         onToggleCompactMode={() => setCompactMode((v) => !v)}
         onOpenGuide={() => setModal('guide')}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
         showGuideBanner={!guideDismissed}
         onDismissGuideBanner={dismissGuideForever}
       />
@@ -417,6 +429,31 @@ export function App() {
           closing={modalPresence.closing}
           onClose={() => setModal(null)}
           onDismissForever={dismissGuideForever}
+        />
+      )}
+
+      {palettePresence.rendered && (
+        <CommandPalette
+          closing={palettePresence.closing}
+          onClose={() => setPaletteOpen(false)}
+          activeTab={activeTab}
+          dsp={dsp}
+          presets={presets}
+          themePreference={themePreference}
+          focusMode={focusMode}
+          compactMode={compactMode}
+          onChangeTab={(tab) => {
+            setCompactMode(false);
+            handleTabChange(tab);
+          }}
+          onChangeTheme={setThemePreference}
+          onToggleFocus={() => {
+            if (!compactMode) setFocusMode((v) => !v);
+          }}
+          onToggleCompact={() => setCompactMode((v) => !v)}
+          onPatchDsp={patchDsp}
+          onPostAction={safePostAction}
+          onOpenModal={(kind) => setModal(kind)}
         />
       )}
     </div>
