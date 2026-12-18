@@ -297,7 +297,9 @@ export function App() {
                 >
                   <SpatialStageRadar
                     dsp={dsp}
+                    hrirProfiles={hrir_profiles}
                     telemetryRef={telemetryRef}
+                    resolvedTheme={resolvedTheme}
                     onPatchDsp={patchDsp}
                   />
                 </div>
