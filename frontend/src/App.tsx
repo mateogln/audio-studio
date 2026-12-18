@@ -330,7 +330,10 @@ export function App() {
                   <MasteringMeterDock
                     dsp={dsp}
                     telemetryRef={telemetryRef}
+                    resolvedTheme={resolvedTheme}
                     onPatchDsp={patchDsp}
+                    onPostAction={safePostAction}
+                    onNavigateTab={handleTabChange}
                   />
                 </div>
                 {!focusMode && (
