@@ -10,10 +10,33 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/mateogln/audio-studio/releases/latest"><img src="https://img.shields.io/github/v/release/mateogln/audio-studio?style=flat-square&amp;color=2B303A&amp;label=Release" alt="GitHub Release" /></a>
   <img src="https://img.shields.io/badge/DSP-C11%2064--bit%20LADSPA-181A1F?style=flat-square" alt="DSP C11" />
   <img src="https://img.shields.io/badge/Audio-PipeWire%207.1-C2591A?style=flat-square" alt="PipeWire 7.1" />
   <img src="https://img.shields.io/badge/Backend-FastAPI%20%2B%20WebSocket-2B7A52?style=flat-square" alt="FastAPI" />
   <img src="https://img.shields.io/badge/Frontend-React%2019%20%2B%20Tailwind%20v4-5C6069?style=flat-square" alt="React 19" />
+</p>
+
+---
+
+## Trailer de lancement
+
+<p align="center">
+  <a href="https://github.com/mateogln/audio-studio/releases/tag/v1.0.0">
+    <img src="docs/media/launch-trailer-cover.png" alt="XM2 Spatial Studio — Trailer de lancement (56 s)" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/mateogln/audio-studio/releases/download/v1.0.0/XM2-Spatial-Studio-Launch-Trailer-V2.mp4"><strong>Trailer Master 1440p (56 s)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/mateogln/audio-studio/releases/download/v1.0.0/XM2-Spatial-Studio-Launch-Trailer-V2-1080p.mp4">Full HD 1080p (56 s)</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/mateogln/audio-studio/releases/download/v1.0.0/XM2-Spatial-Studio-Teaser-15s.mp4">Teaser 15 s (1440p)</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/mateogln/audio-studio/releases/tag/v1.0.0">Release v1.0.0</a>
+  <br/>
+  <sub><em>Démonstration — données audio simulées · Vidéos hébergées dans les GitHub Releases afin de préserver la légèreté du dépôt.</em></sub>
 </p>
 
 ---
@@ -89,9 +112,11 @@ React 19 + TypeScript + Tailwind CSS v4 + Canvas 2D UI (Chrome --app window)
 audio_studio/
 ├── assets/                     # Logo vectoriel SVG (xm2-spatial-studio.svg)
 ├── backend/                    # Serveur FastAPI/WS, pont SHM mmap, PipeWire, BlueZ, presets, AutoEq, HRIR, tray SNI
-├── docs/screenshots/           # Captures haute résolution des 3 ateliers
+├── docs/
+│   ├── media/                  # Visuel de couverture du trailer de lancement
+│   └── screenshots/            # Captures haute résolution des 3 ateliers
 ├── dsp/                        # Moteur DSP temps réel en C11 + script de compilation GCC
-├── frontend/                   # Interface React 19 + TypeScript + Tailwind v4 + Canvas 2D
+├── frontend/                   # Interface React 19 + TypeScript + Tailwind v4 + Canvas 2D + tests unitaires
 ├── tests/                      # Suite pytest (ABI FFI DSP C, math biquad/AutoEq, routage, tray SNI)
 ├── NOTICE_UTILISATION.md       # Guide complet d'utilisation et de calibration acoustique (FR)
 └── pyproject.toml
@@ -158,7 +183,11 @@ python -m backend.desktop_app --headless
 ### 4. Lancer la suite de tests
 
 ```bash
+# Backend Python & FFI moteur DSP C11
 pytest -q
+
+# Tests unitaires frontend (géométrie EQ, historique undo/redo, diff de presets)
+cd frontend && pnpm test
 ```
 
 ---

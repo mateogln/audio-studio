@@ -20,3 +20,6 @@ build/
 *.swo
 .vscode/
 .idea/
+
+# Local video renders (hosted via GitHub Releases)
+*.mp4
