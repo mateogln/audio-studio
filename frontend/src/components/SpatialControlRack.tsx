@@ -352,7 +352,7 @@ export const SpatialControlRack: React.FC<Props> = ({
         </div>
 
         <SmoothCollapse open={dsp.room_enabled}>
-          <div className="pt-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="pt-3.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
             <SoftSlider
               tone="copper"
               label="Mix"

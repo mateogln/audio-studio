@@ -478,14 +478,14 @@ export const ProEqCanvas: React.FC<Props> = ({
           ctx.fillStyle = t.chartBg;
           ctx.fillRect(0, 0, w, h);
 
-          // Subtle top register labels (Sub -> Air)
+          // Subtle top register labels (Sub -> Air), keeping clear of top-right legend
           ctx.font = `500 9.5px ${t.monoFont}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'top';
           ctx.fillStyle = t.chartLabelMinor;
           for (const reg of REGISTER_BANDS) {
             const rx = freqToX(reg.freq, w);
-            if (rx > 44 && rx < w - 260) {
+            if (rx > 44 && rx < w - 470) {
               ctx.fillText(reg.label.toUpperCase(), rx, 10);
             }
           }
@@ -1110,7 +1110,7 @@ export const ProEqCanvas: React.FC<Props> = ({
     addBand(xToFreq(px, rect.width), yToDb(py, rect.height, dbRange));
   };
 
-  // Contextual Floating Inspector coordinates (clamped inside canvas margins, clears node & top bar)
+  // Contextual Floating Inspector coordinates (placed above or below node so sibling nodes on 0 dB stay clear)
   const inspectorPos = useMemo(() => {
     if (!selectedBand) return null;
     const w = canvasSize.w;
@@ -1122,13 +1122,13 @@ export const ProEqCanvas: React.FC<Props> = ({
     const nx = freqToX(selectedBand.freq_hz, w);
     const ny = Math.min(h - 14, Math.max(14, dbToY(selectedBand.gain_db, h, dbRange, false)));
 
-    let left = nx + 20;
-    if (left + cardW > w - 12) {
-      left = nx - cardW - 20;
-    }
-    left = Math.min(w - cardW - 10, Math.max(10, left));
-
-    const top = Math.min(h - cardH - 28, Math.max(42, ny - cardH * 0.45));
+    const left = Math.min(w - cardW - 10, Math.max(10, nx - cardW * 0.5));
+    const aboveTop = ny - cardH - 22;
+    const belowTop = ny + 22;
+    const top =
+      aboveTop >= 42
+        ? aboveTop
+        : Math.min(h - cardH - 28, Math.max(42, belowTop));
     return { left, top };
   }, [selectedBand, canvasSize, dbRange]);
 
@@ -1380,7 +1380,7 @@ export const ProEqCanvas: React.FC<Props> = ({
         {/* Full-Bleed Acoustic Display Canvas + Interactive Layers + Contextual Floating Inspector */}
         <div
           ref={canvasWrapRef}
-          className="relative flex-1 min-h-[240px] bg-[var(--chart-bg)]"
+          className="relative flex-1 min-h-[135px] sm:min-h-[180px] lg:min-h-[220px] bg-[var(--chart-bg)]"
         >
           <canvas
             ref={canvasRef}

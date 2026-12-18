@@ -352,9 +352,9 @@ export const TopTransportBar: React.FC<Props> = ({
       )}
 
       {/* Main Flush Architectural Top Transport Bar */}
-      <div className="h-[54px] px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-2 lg:gap-4">
+      <div className="h-[54px] px-3 lg:px-5 flex items-center justify-between gap-1.5 lg:gap-4">
         {/* Left: Brand Mark + System Status + Profile Library Trigger */}
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0">
+        <div className="flex items-center gap-1.5 lg:gap-3 min-w-0">
           <div
             className="flex items-center gap-2 shrink-0"
             title={systemHealth.label}
@@ -382,7 +382,7 @@ export const TopTransportBar: React.FC<Props> = ({
               aria-expanded={openMenu === 'presets'}
               aria-haspopup="dialog"
               onClick={() => setOpenMenu(openMenu === 'presets' ? null : 'presets')}
-              className={`btn-tactile flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer border max-w-[190px] lg:max-w-[230px] ${
+              className={`btn-tactile flex items-center gap-1.5 rounded-lg px-2 lg:px-2.5 py-1.5 text-xs font-medium cursor-pointer border max-w-[180px] lg:max-w-[230px] ${
                 openMenu === 'presets'
                   ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)]'
                   : 'bg-transparent border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'

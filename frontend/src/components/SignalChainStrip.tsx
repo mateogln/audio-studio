@@ -101,7 +101,7 @@ export const SignalChainStrip: React.FC<Props> = ({ dsp, onNavigateTab }) => {
   return (
     <div
       aria-label="Chaîne de traitement DSP C11 en lecture seule"
-      className="px-4 py-2.5 bg-[var(--bg-surface)] flex flex-col gap-1.5"
+      className="px-4 py-2 bg-[var(--bg-surface)] flex flex-col gap-1"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">

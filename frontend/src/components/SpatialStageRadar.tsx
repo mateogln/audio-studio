@@ -58,9 +58,15 @@ export const SpatialStageRadar: React.FC<Props> = ({
   const [sweeping, setSweeping] = useState(false);
   const [sweepIndex, setSweepIndex] = useState(0);
   const [testModeType, setTestModeType] = useState<'pink' | 'tone'>('pink');
+  const userToggledMixerRef = useRef(false);
   const [showMixer, setShowMixer] = useState(() =>
-    typeof window !== 'undefined' ? window.innerHeight >= 760 : true
+    typeof window !== 'undefined' ? window.innerHeight >= 680 : true
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || userToggledMixerRef.current) return;
+    setShowMixer(window.innerHeight >= 680);
+  }, []);
 
   const dspRef = useRef(dsp);
   dspRef.current = dsp;
@@ -146,8 +152,8 @@ export const SpatialStageRadar: React.FC<Props> = ({
           ctx.fillRect(0, 0, w, h);
 
           const cx = w / 2;
-          const cy = h / 2 + 4;
-          const maxR = Math.min(w, h) * 0.41;
+          const cy = h / 2 + 2;
+          const maxR = Math.min(w - 64, h - 82) * 0.41;
 
           const st = animStageRef.current;
           const alpha = prefersReduced ? 1.0 : 0.2;
@@ -160,7 +166,7 @@ export const SpatialStageRadar: React.FC<Props> = ({
           // Schematic Early Reflections Room Boundary
           if (curDsp.room_enabled && curDsp.room_mix > 0.005) {
             const roomSizeNorm = (curDsp.room_size_ms - 8) / 37; // 0..1
-            const boxHalf = maxR * (0.94 + roomSizeNorm * 0.12);
+            const boxHalf = maxR * (0.91 + roomSizeNorm * 0.08);
             const roomAlpha = Math.min(0.45, 0.14 + curDsp.room_mix * 0.75);
             ctx.save();
             ctx.strokeStyle = t.accentCopper;
@@ -197,8 +203,17 @@ export const SpatialStageRadar: React.FC<Props> = ({
           ctx.fillStyle = t.chartLabelMinor;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
-          ctx.fillText(`${(curDsp.distance_m * 0.5).toFixed(1)}m`, cx + 5, cy - maxR * 0.64 + 8);
-          ctx.fillText(`${curDsp.distance_m.toFixed(1)}m`, cx + 5, cy - maxR * 0.92 + 8);
+          const distAng = (48 * Math.PI) / 180;
+          ctx.fillText(
+            `${(curDsp.distance_m * 0.5).toFixed(1)}m`,
+            cx + Math.sin(distAng) * maxR * 0.64 + 4,
+            cy - Math.cos(distAng) * maxR * 0.64
+          );
+          ctx.fillText(
+            `${curDsp.distance_m.toFixed(1)}m`,
+            cx + Math.sin(distAng) * maxR * 0.92 + 4,
+            cy - Math.cos(distAng) * maxR * 0.92
+          );
 
           // Cardinal & Angular Guide Rays
           ctx.strokeStyle = t.chartGridMinor;
@@ -223,7 +238,7 @@ export const SpatialStageRadar: React.FC<Props> = ({
             ctx.strokeStyle = t.chartGridMajor;
             ctx.stroke();
 
-            const rTxt = maxR * 1.04;
+            const rTxt = maxR * 1.07;
             const tx = cx + Math.sin(rad) * rTxt;
             const ty = cy - Math.cos(rad) * rTxt;
             ctx.textAlign = Math.abs(tick.deg) < 15 || Math.abs(tick.deg) > 165 ? 'center' : tick.deg > 0 ? 'left' : 'right';
@@ -485,8 +500,8 @@ export const SpatialStageRadar: React.FC<Props> = ({
 
   const hitTestSpeaker = (px: number, py: number, w: number, h: number): ChannelName | null => {
     const cx = w / 2;
-    const cy = h / 2 + 4;
-    const maxR = Math.min(w, h) * 0.41;
+    const cy = h / 2 + 2;
+    const maxR = Math.min(w - 64, h - 82) * 0.41;
     const distScale = 0.78 + 0.14 * dsp.distance_m;
 
     for (const spk of SPEAKER_LAYOUT) {
@@ -677,8 +692,11 @@ export const SpatialStageRadar: React.FC<Props> = ({
             <button
               type="button"
               aria-expanded={showMixer}
-              onClick={() => setShowMixer((s) => !s)}
-              className="btn-tactile flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-copper-text)] cursor-pointer py-0.5"
+              onClick={() => {
+                userToggledMixerRef.current = true;
+                setShowMixer((s) => !s);
+              }}
+              className="btn-tactile flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-copper-text)] cursor-pointer py-0.5 shrink-0"
             >
               <span>Console 8 canaux</span>
               {modifiedChannelsCount > 0 && (
@@ -708,7 +726,7 @@ export const SpatialStageRadar: React.FC<Props> = ({
 
           {/* Compact channel quick-test pills when collapsed */}
           {!showMixer && (
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 flex-1 justify-start">
               {MIXER_ORDER.map((ch) => {
                 const c = dsp.channels[ch];
                 const isTesting = dsp.test_signal_mode !== 'off' && dsp.test_target_channel === ch;

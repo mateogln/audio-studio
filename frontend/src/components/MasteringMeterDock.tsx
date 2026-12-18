@@ -294,7 +294,7 @@ export const MasteringMeterDock: React.FC<Props> = ({
       {/* Split Content: Left Calibrated VU Meters & Live Readouts | Right Protection Controls */}
       <div className="flex flex-1 min-h-0 flex-col sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
         {/* Left: Observer Column */}
-        <div className="sm:w-[218px] bg-[var(--chart-bg)] shrink-0 flex flex-col divide-y divide-[var(--border-subtle)]">
+        <div className="sm:w-[196px] lg:w-[218px] bg-[var(--chart-bg)] shrink-0 flex flex-col divide-y divide-[var(--border-subtle)]">
           <div
             className="relative flex-1 min-h-[165px] cursor-pointer"
             title="Cliquer pour réinitialiser les crêtes mémorisées (Peak Hold)"
