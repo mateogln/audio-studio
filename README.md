@@ -20,22 +20,24 @@
 
 ## Aperçu de l'interface
 
-L'interface adopte une esthétique claire et matérielle inspirée de l'instrumentation acoustique (Braun / Bang &amp; Olufsen / Linear) et s'articule en **trois ateliers focalisés**, avec bascules optimistes sans latence et analyseur temps réel à 60 ips.
+L'interface s'inspire de l'instrumentation acoustique de précision (thèmes **Studio Ivory** clair, **Studio Graphite** sombre et suivi **Système** sans dépendance de police distante) et s'articule en **trois ateliers focalisés**, complétés par un **Mode Focus** (`F`), une **Vue Compacte** (`M`), une **Palette de commandes** (`Ctrl+K`) et des **explications acoustiques contextuelles (`?`)**.
 
-### 1. Égaliseur paramétrique 12 bandes, AutoEq &amp; FFT Mastering
-> Courbe résultante cuivre mat, spectre FFT temps réel avec pente psychoacoustique `+4.5 dB/oct` (dé-crénelage dans les graves, rendu spline Bézier, enveloppe de crêtes *Peak Hold*), réticule fréquentiel avec note musicale et accès direct en un clic aux profils d'écoute.
+### 1. Égaliseur paramétrique 12 bandes, AutoEq & FFT Mastering
+> Courbe résultante cuivre mat, spectre FFT temps réel avec pente psychoacoustique `+4.5 dB/oct` (lissage spatial dans les graves, rendu spline lissé, enveloppe *Peak Hold*), **6 couches activables indépendamment** (`Totale`, `AutoEq`, `Manuel`, `Bande`, `FFT`, `Crêtes`), **échelles dynamiques** (`±3`, `±6`, `±12`, `±24 dB`), **inspecteur contextuel flottant**, **tableau complet des bandes**, **mémoires EQ locales A/B** et historique **Undo/Redo** (`Ctrl+Z`).
 
-![Égaliseur paramétrique et spectre FFT](docs/screenshots/01-equalizer.png)
+![Égaliseur paramétrique et spectre FFT — Studio Ivory](docs/screenshots/01-equalizer.png)
 
-### 2. Scène Spatiale 7.1 &amp; Moteurs Binauraux
-> Radar acoustique 7.1 interactif (test par enceinte Bruit rose / 440 Hz, balayage automatique 360°, mixeur 8 canaux repliable) couplé à 4 moteurs binauraux commutables à chaud sans coupure (`Direct 2.0`, `BS2B`, `Param 3D`, `SOFA / HRIR`), simulateur de réflexions précoces et upmix intelligent `2.0 → 7.1`.
+![Égaliseur paramétrique — thème sombre Studio Graphite](docs/screenshots/04-equalizer-dark.png)
 
-![Scène spatiale 7.1 et moteur binaural](docs/screenshots/02-spatial-3d.png)
+### 2. Spatial Field 7.1, Moteurs Binauraux & Console 8 Canaux
+> Visualisation schématique **Spatial Field** avec repères angulaires et cercles de distance calibrés, identités visuelles distinctes pour les 4 moteurs (`Direct 2.0`, `BS2B`, `Param 3D`, `SOFA / HRIR`), balayage 360°, simulation de salle et **console verticale 8 canaux** (`FL`, `FR`, `FC`, `LFE`, `SL`, `SR`, `RL`, `RR`) avec vumètres par canal, faders précis, Mute, Solo et test individuel.
 
-### 3. Mastering, VU-Mètres True-Peak &amp; Routage par Application
-> VU-mètres `L / R` RMS + Peak + True-Peak Hold et réduction de gain (`GR`), calcul automatique du headroom + compensation de niveau perçu `0 LU`, limiteur *brickwall* True-Peak (`-0.3 dBTP`), isotonie Fletcher-Munson (`ISO-226`) et routage sélectif `DSP / Direct` par application.
+![Spatial Field 7.1 et console 8 canaux](docs/screenshots/02-spatial-3d.png)
 
-![Mastering, VU-mètres et flux audio actifs](docs/screenshots/03-studio-mastering.png)
+### 3. Studio & Flux : Observer — Protéger — Router
+> Chaîne de signal C11 en lecture seule, VU-mètres calibrés (`L / R` RMS + Peak + True-Peak Hold et `GR`), mesures observées séparées des valeurs de gain appliquées, Auto-Headroom + compensation `0 LU`, limiteur *brickwall* True-Peak (`dBTP` + relâchement), isotonie Fletcher-Munson (`ISO-226`), **routage sélectif `DSP / Direct` par application** et pilotage PipeWire.
+
+![Mastering, VU-mètres et routage par application](docs/screenshots/03-studio-mastering.png)
 
 ---
 
@@ -101,10 +103,15 @@ audio_studio/
 
 | Geste / Touche | Action |
 | :--- | :--- |
+| `Ctrl + K` | Ouvrir / fermer la **palette de commandes rapides** |
 | `1` / `2` / `3` | Basculer instantanément entre **Égaliseur**, **Scène 3D** et **Studio &amp; Flux** |
-| `B` | Basculer la comparaison **A/B** à volume égal (`Actif` ↔ `A/B Match`) |
-| `↑` `↓` `←` `→` *(+ `Shift`)* | Ajuster le gain et la fréquence de la bande EQ sélectionnée au clavier |
-| `Double-clic` sur un slider | Réinitialiser instantanément la valeur neutre par défaut |
+| `B` | Basculer la comparaison **A/B Match** à volume égal (`Actif` ↔ `A/B`) |
+| `F` / `M` | Activer / quitter le **Mode Focus** (`F`) ou la **Vue Compacte** (`M`) |
+| `?` | Ouvrir le guide rapide de prise en main |
+| `Ctrl + Z` / `Ctrl + Shift + Z` *(ou `Ctrl + Y`)* | Annuler / Rétablir une modification dans l'égaliseur |
+| `↑` `↓` `←` `→` *(+ `Shift`)* | Ajuster la bande EQ sélectionnée ou les curseurs (pas fins avec `Shift`) |
+| `Clic` sur la valeur d'un curseur | Saisir directement une valeur numérique exacte au clavier |
+| `Double-clic` sur un curseur *(ou `Suppr`)* | Réinitialiser instantanément la valeur neutre par défaut |
 | `Double-clic` sur le graphe EQ | Créer une bande (dans le vide) ou remettre un point à `0.0 dB` |
 | `Molette` ou `Shift + glisser` | Ajuster le facteur `Q` de la bande sélectionnée |
 | `Alt + clic` sur un nœud EQ | Remettre immédiatement son gain à `0.0 dB` |

@@ -159,9 +159,9 @@ Les presets règlent d'un seul geste l'ensemble moteur binaural, largeur, salle,
 | **`Nuit / Dialogues`** | `Param 3D` (`90 %`) | `10 %` (`14 ms`) | `Auto` (`60 %`) | **Écoute à faible volume le soir.** Voix remontées (`FC +4.5 dB` + EQ présence), explosions adoucies (`LFE -6 dB`), Isotonie activée à `62 Phon` pour garder du relief sans réveiller la maison. |
 | **`Bypass`** | Bypass actif | — | — | **Point de comparaison neutre.** Son d'origine égalisé en volume (`A/B Match`) pour vérifier ce que le studio améliore objectivement. |
 
-**Gérer vos propres presets :**
-- Icône **Disquette (`Save`)** : enregistre l'état complet actuel sous un nouveau nom (apparaît avec une étoile `★` dans la liste).
-- Icône **Téléchargement (`Export`)** / **Import (`Upload`)** : partagez ou archivez vos profils complets au format `.json`.
+**Gérer la bibliothèque de profils :**
+- La bibliothèque de profils (en haut à gauche) permet de **rechercher** un profil, filtrer par **catégorie**, marquer des **favoris** locaux (`★`), **sauvegarder**, **importer / exporter** (`.json`) et supprimer vos profils personnalisés. Un indicateur **`Modifié`** signale toute déviation par rapport au profil chargé.
+- **Modes d'affichage & raccourcis :** ouvrez le menu d'affichage (en haut à droite) pour choisir le thème (**Studio Ivory** clair, **Studio Graphite** sombre ou **Système**), activer le **Mode Focus** (`F`) ou passer en **Vue Compacte** (`M`) pour l'écoute quotidienne. La palette **`Ctrl + K`** donne accès à toutes les commandes au clavier.
 
 ---
 
@@ -233,12 +233,12 @@ Extrait les informations ambiantes et vocales d'une source stéréo pour répart
   - **`Délai Haas Arrière` (`5–30 ms`)** : retarde légèrement les enceintes arrière et latérales (`SL/SR/RL/RR`) par rapport au front (`FL/FR`) pour éviter qu'elles n'attirent l'attention au détriment de l'avant (effet de précédence de Haas).
   - **`Crossover LFE` (`45–180 Hz`)** : fréquence limite dirigée vers le caisson virtuel `LFE`.
 
-### Scène Spatiale 7.1 & Radar de calibration
-En bas au centre, le radar affiche en temps réel la position de vos 8 enceintes virtuelles (qui se déplacent visuellement lorsque vous modifiez `Largeur Scène` et `Distance`) ainsi que les faisceaux d'énergie de chaque canal.
+### Spatial Field 7.1 & Console 8 Canaux
+Le panneau gauche (**Spatial Field**) propose une **vue schématique** temps réel des 8 enceintes virtuelles (qui se déplacent selon `Largeur de scène` et `Distance`), avec repères angulaires (`0°` à `180°`), frontières schématiques de salle et représentation distincte selon le moteur binaural actif (`Direct 2.0`, `BS2B`, `Param 3D`, `SOFA / HRIR`).
 
-- **Test individuel d'enceinte** : cliquez directement sur une pastille (`FL`, `FC`, `FR`, `SL`, `SR`, `RL`, `RR`, `LFE`) sur le radar ou sur le bouton lecture sous le radar. Choisissez **`Pink`** (bruit rose large bande, idéal pour juger l'équilibre spectral et la position avant/arrière) ou **`440Hz`** (tonalité pure pour repérer un éventuel déséquilibre droite/gauche). Re-cliquez pour couper.
-- **`Sweep 360°`** : lance automatiquement le signal test en tournant autour de votre tête canal après canal (`FL → FC → FR → SR → RR → RL → SL → LFE`).
-- **Mini-mixeur 8 canaux** : chaque canal possède son curseur de gain (`-12` à `+12 dB`), un bouton **`M` (Mute)** et **`S` (Solo)**. Pratique par exemple pour remonter légèrement les dialogues (`FC +2 dB`) ou calmer le caisson (`LFE -3 dB`) sur un film spécifique.
+- **Test individuel d'enceinte** : cliquez directement sur une pastille (`FL`, `FC`, `FR`, `SL`, `SR`, `RL`, `RR`, `LFE`) ou sur son bouton dans la console. Choisissez **`Bruit rose`** (idéal pour juger l'équilibre spectral et la position) ou **`440 Hz`** (tonalité pure pour repérer un déséquilibre droite/gauche). Re-cliquez pour couper.
+- **`Test 360°`** : lance automatiquement le signal test autour de votre tête canal après canal (`FL → FC → FR → SR → RR → RL → SL → LFE`).
+- **Console 8 canaux** : chaque tranche verticale regroupe le bouton test, un vumètre d'entrée temps réel, un fader vertical (`-12` à `+12 dB`, double-clic pour `0.0 dB`), et les boutons **`M` (Mute)** et **`S` (Solo)**. Pratique par exemple pour remonter légèrement les dialogues (`FC +2 dB`) ou calmer le caisson (`LFE -3 dB`) sur un film.
 
 ---
 
@@ -261,15 +261,17 @@ Le bouton **`Importer .txt`** accepte n'importe quel fichier standard `Parametri
 
 ### Égaliseur Pro-Q & Analyseur de spectre FFT
 Sur le graphique logarithmique (`20 Hz – 20 kHz`) :
-- **Spectre ambre fin (`Pre`)** : signal audio *avant* égalisation.
-- **Spectre cyan rempli (`Post`)** : signal audio *après* égalisation et spatialisation.
-- **Courbe cyan lumineuse** : somme exacte en temps réel de l'AutoEq, de vos bandes personnelles et de l'isotonie éventuelle.
+- **6 couches activables indépendamment** dans la légende en haut à droite : **`Totale`** (trait plein cuivre), **`AutoEq`** (tirets), **`Manuel`** (pointillés), **`Bande`** (cloche sélectionnée), **`FFT`** (spectres *Pre* et *Post* avec option `Tilt +4.5 dB/oct` / `Plat`) et **`Crêtes`** (*Peak Hold*).
+- **Échelles verticales dynamiques (`±3`, `±6`, `±12`, `±24 dB`)** : zoomez à `±3 dB` ou `±6 dB` pour les retouches chirurgicales ou dézoomez à `±24 dB`.
+- **Inspecteur contextuel & Tableau des bandes (`Tableau`)** : éditez précisément Type, Fréquence, Gain et `Q` à proximité du point ou dans le tableau complet accessible au clavier.
+- **Mémoires EQ (`Mém. A` / `Mém. B`) & Historique (`Ctrl+Z` / `Ctrl+Shift+Z`)** : comparez deux courbes EQ/AutoEq locales sans modifier le volume de référence ni les protections, et annulez ou rétablissez chaque modification.
 
-**Gestes directs à la souris sur la courbe :**
-- **Cliquer-glisser un point (`1`..`12`)** : modifie simultanément la **fréquence (`Hz`)** et le **gain (`dB`)** en direct.
-- **Molette de souris** *(ou **`Shift + glisser verticalement`**)* : élargit ou resserre le facteur **`Q`** (plus le `Q` est grand, plus la cloche est fine et chirurgicale ; plus il est petit, plus la pente est large et musicale).
-- **Double-clic sur un point existant** : remet son gain à `0.0 dB`.
+**Gestes directs sur la courbe et les curseurs :**
+- **Cliquer-glisser un point (`1`..`12`)** : modifie simultanément la **fréquence (`Hz`)** et le **gain (`dB`)** en une opération annulable.
+- **Molette de souris** *(ou **`Shift + glisser verticalement`**)* : élargit ou resserre le facteur **`Q`**.
+- **Double-clic sur un point existant** *(ou **`Alt + clic`**)* : remet son gain à `0.0 dB`.
 - **Double-clic dans le vide** : crée immédiatement une nouvelle bande à cet endroit (jusqu'à **12 bandes**).
+- **Clic sur la valeur d'un curseur** : ouvre une saisie numérique directe au clavier (`Double-clic` ou `Suppr` pour réinitialiser).
 
 **Types de filtres disponibles dans la barre inférieure :**
 - **`Bell (PK)`** : cloche polyvalente pour corriger ou colorer une zone ciblée.
@@ -282,23 +284,24 @@ Sur le graphique logarithmique (`20 Hz – 20 kHz`) :
 
 ## 9. Mastering, comparaison A/B objective et Isotonie Fletcher-Munson
 
-Panneau en bas à droite (**Mastering & Anti-Clipping**) :
+Dans l'atelier **Studio & Flux**, la colonne **Observer & Protéger** regroupe la **chaîne du signal** C11 (en lecture seule), les VU-mètres calibrés, les **mesures observées** en direct, le résumé des **valeurs appliquées** (`Headroom`, `Makeup 0 LU`, `Écart A/B`) et les contrôles de dynamique :
 
-### Lecture des VU-mètres (`L`, `R`, `GR`)
-- **`L` et `R`** : affichent en temps réel le niveau moyen **RMS** (barre opaque) et la crête instantanée **Peak** (barre translucide), avec un trait horizontal blanc/rouge indiquant le **Peak-Hold True-Peak** (niveau maximal suréchantillonné 4× détectant même les pics inter-échantillons que les DAC saturent d'habitude).
-- **`GR` (Gain Reduction)** : barre ambre descendant du haut. Lorsqu'elle bouge, cela signifie que le limiteur True-Peak vient d'amortir proprement une crête qui aurait saturé le DAC sans jamais couper brusquement la forme d'onde.
+### Lecture des VU-mètres (`L`, `R`, `GR`) et mesures observées
+- **`L` et `R`** : affichent en temps réel le niveau moyen **RMS** (barre pleine) et la crête instantanée **Peak** (barre translucide), avec un trait horizontal indiquant le **Peak-Hold True-Peak** (suréchantillonné 4×). Les graduations adoptent un code couleur sémantique : vert (nominal), ambre (`-6` à `-1 dB`), rouge (`> -1 dB` / saturation).
+- **`GR` (Gain Reduction)** : barre cuivre descendant du haut indiquant l'atténuation appliquée par le limiteur.
+- **Tableau numérique** : expose `RMS G / D`, `Peak G / D`, `True Peak`, `Peak Hold`, `Réduction GR` et le compteur d'`Écrêtages`. En **Mode Éco**, l'analyseur indique explicitement *Analyseur en pause*.
 
 ### Le trio Headroom + `0 LU` + Limiteur True-Peak
-- **`Headroom`** (bouton vert `MAN` ou valeur négative ex. `-4.8`) : calcule mathématiquement le pic maximal cumulé de vos filtres EQ + une marge de sécurité pour qu'aucun son continu ne sature l'étage d'égalisation interne (`f64`).
-- **Compensation `0 LU` (bouton `+X.X LU` / `0 LU OFF`)** : réinjecte automatiquement le gain de compensation exactement nécessaire en aval pour maintenir un **volume perçu moyen strictement identique au son brut (`0 LU`)**. Ainsi, l'égalisation reste claire et pleine sans jamais baisser le son.
-- **`Trim Préamp` (`-12` à `+6 dB`)** : ajustement fin manuel du niveau de sortie DSP si vous enchaînez des morceaux très faiblement ou très fortement masterisés.
-- **`Limiteur True-Peak` (`-3.0` à `-0.1 dBTP`, défaut `-0.3 dBTP`)** : étage de sécurité final avec anticipation (`lookahead 1,5 ms`) et interpolation cubique 4× empêchant toute distorsion numérique dans le casque ou le codec Bluetooth.
+- **`Auto-Headroom`** : calcule mathématiquement le pic maximal cumulé de vos filtres EQ + une marge de sécurité (`-0.3 dB`) pour qu'aucun signal continu ne sature l'étage d'égalisation 64 bits.
+- **Compensation `Niveau 0 LU`** : réinjecte automatiquement le gain de compensation nécessaire pour maintenir un **volume perçu constant** (actif uniquement lorsque le limiteur True-Peak est activé).
+- **`Ajustement préamp manuel` (`-12` à `+6 dB`)** : ajustement fin manuel du niveau de sortie DSP.
+- **`Limiteur True-Peak (4×)`** (`Plafond` `-3.0` à `-0.1 dBTP`, `Relâchement` `20` à `250 ms`) : étage anti-saturation inter-échantillons avant le DAC. *Note : il prévient l'écrêtage numérique, mais ne limite pas la pression acoustique (SPL) physique dans le casque.*
 
-### Comparaison A/B sans biais (`DSP ON` | `A/B Match` | `Brut`)
-Situé en haut à droite de la fenêtre :
-- **`DSP ON`** : traitement actif.
-- **`A/B Match (+X.X dB)`** : **le bouton indispensable pour comparer objectivement.** Coupe instantanément tous les traitements (spatialisation, salle, EQ, AutoEq, limiteur) tout en alignant le signal brut exactement au même niveau sonore perçu (pondération K sur spectre musical). Si vous entendez plus de précision et d'ouverture en `DSP ON`, c'est un vrai gain de qualité et non un piège de volume.
-- **`Brut`** : bypass direct pur à `0.0 dB` sans alignement de niveau.
+### Comparaison A/B sans biais (`Actif` | `A/B` | `Brut`)
+Situé en haut à droite de la barre de transport (raccourci **`B`**) :
+- **`Actif`** : traitement XM2 Spatial Studio actif.
+- **`A/B`** (*A/B Match*) : **comparaison objective à volume égal.** Coupe instantanément les traitements spatiaux, salle et EQ tout en alignant le signal brut au même niveau perçu (pondération K).
+- **`Brut`** : bypass direct sans égalisation de volume.
 
 ### Isotonie (Phon) — Courbes Fletcher-Munson (ISO 226)
 Notre oreille humaine perd naturellement sa sensibilité aux graves et à l'extrême aigu dès que l'on baisse le volume. Le soir à bas niveau, la musique semble plate, maigre et sans relief.
@@ -308,13 +311,13 @@ Notre oreille humaine perd naturellement sa sensibilité aux graves et à l'extr
 
 ## 10. Routage par application et mode Eco 0 %
 
-### Panneau `Flux Audio Actifs` (en bas à gauche)
-Liste toutes les applications produisant du son avec leur format exact (`2.0 STÉRÉO • 48k`, `5.1 SURROUND • 48k`, `7.1 • 48k`...) :
-- Un point vert indique un flux en lecture ; un point gris indique un flux en pause (`corked`).
-- Le bouton à droite de chaque ligne permet de basculer à la volée entre **`XM2 DSP`** et **`Direct HW`** : par exemple, vous pouvez laisser votre lecteur hi-fi et votre navigateur passer dans le studio DSP tout en envoyant un appel audio ou un logiciel de MAO directement vers la carte son sans traitement.
+### Panneau `Router par application` & `Sortie & moteur PipeWire`
+Dans l'atelier **Studio & Flux** (colonne droite), toutes les applications produisant du son sont listées avec icône applicative, état explicite (**`Lecture`** ou **`Suspendu`**) et format exact (`2.0 Stéréo`, `5.1`, `7.1`, fréquence) :
+- Le sélecteur à droite de chaque flux bascule à la volée entre **`DSP`** et **`Direct`** (ex. garder la musique et les films dans le DSP tout en routant un appel ou une DAW directement vers le matériel).
+- Le bloc inférieur **`Sortie & moteur PipeWire`** affiche la sortie physique active, son volume matériel, les paramètres PipeWire (`kHz · 64-bit f64 · Quantum`) et l'interrupteur des analyseurs temps réel.
 
-### Mode `VU/FFT` vs `Eco 0%`
-Dans la barre du haut à droite, cliquer sur **`VU/FFT`** désactive l'envoi des paquets d'analyse spectrale FFT et des mesures par canal vers l'interface (`Eco 0%`). Le traitement sonore **continue à 100 % sans aucune interruption** dans le processus C temps réel, tandis que l'interface Web et le pont télémétrie passent au repos complet.
+### Mode Éco (`Analyseur en pause`)
+Cliquer sur **`Mode Éco`** dans le pied de page (ou couper **`Analyseurs temps réel`** dans le menu matériel / Studio & Flux) désactive l'envoi des paquets FFT et des niveaux par canal vers l'interface (~0 % CPU d'analyse), tout en affichant explicitement **« Analyseur en pause »**. Le traitement audio C11 **continue à 100 % sans interruption**.
 
 ---
 
