@@ -1,38 +1,40 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { HelpCircle, RotateCcw } from 'lucide-react';
+import { ACOUSTIC_GLOSSARY, type GlossaryTerm } from '../../utils/acousticGlossary';
 
 export type AccentTone = 'ink' | 'copper' | 'sage' | 'crimson';
 
 const ACCENT_MAP: Record<
   AccentTone,
-  { fill: string; thumb: string; ring: string; text: string; switchBg: string }
+  { fill: string; thumb: string; ring: string; textClass: string; switchStyle: string }
 > = {
   ink: {
-    fill: '#181A1F',
-    thumb: '#181A1F',
-    ring: 'rgba(24, 26, 31, 0.09)',
-    text: 'text-[#15171A]',
-    switchBg: 'bg-[#181A1F]',
+    fill: 'var(--bg-ink)',
+    thumb: 'var(--bg-ink)',
+    ring: 'var(--bg-hover)',
+    textClass: 'text-[var(--text-primary)]',
+    switchStyle: 'bg-[var(--bg-ink)]',
   },
   copper: {
-    fill: '#C2591A',
-    thumb: '#C2591A',
-    ring: 'rgba(194, 89, 26, 0.14)',
-    text: 'text-[#A84A12]',
-    switchBg: 'bg-[#C2591A]',
+    fill: 'var(--accent-copper)',
+    thumb: 'var(--accent-copper)',
+    ring: 'var(--accent-copper-soft)',
+    textClass: 'text-[var(--accent-copper-text)]',
+    switchStyle: 'bg-[var(--accent-copper)]',
   },
   sage: {
-    fill: '#2B7A52',
-    thumb: '#2B7A52',
-    ring: 'rgba(43, 122, 82, 0.14)',
-    text: 'text-[#236744]',
-    switchBg: 'bg-[#2B7A52]',
+    fill: 'var(--accent-sage)',
+    thumb: 'var(--accent-sage)',
+    ring: 'var(--accent-sage-soft)',
+    textClass: 'text-[var(--accent-sage)]',
+    switchStyle: 'bg-[var(--accent-sage)]',
   },
   crimson: {
-    fill: '#B83232',
-    thumb: '#B83232',
-    ring: 'rgba(184, 50, 50, 0.14)',
-    text: 'text-[#A62828]',
-    switchBg: 'bg-[#B83232]',
+    fill: 'var(--accent-crimson)',
+    thumb: 'var(--accent-crimson)',
+    ring: 'var(--accent-crimson-soft)',
+    textClass: 'text-[var(--accent-crimson)]',
+    switchStyle: 'bg-[var(--accent-crimson)]',
   },
 };
 
@@ -69,6 +71,72 @@ export const SmoothCollapse: React.FC<{
   </div>
 );
 
+export const InfoTip: React.FC<{
+  term: GlossaryTerm;
+  align?: 'left' | 'right';
+}> = ({ term, align = 'left' }) => {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLSpanElement | null>(null);
+  const entry = ACOUSTIC_GLOSSARY[term];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  if (!entry) return null;
+
+  return (
+    <span ref={wrapRef} className="relative inline-flex items-center align-middle">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((v) => !v);
+        }}
+        aria-label={`Explication : ${entry.term}`}
+        aria-expanded={open}
+        title={entry.term}
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+      >
+        <HelpCircle className="h-3.5 w-3.5" />
+      </button>
+
+      {open && (
+        <div
+          role="tooltip"
+          className={`studio-popover animate-popover-in absolute top-[calc(100%+6px)] z-50 w-64 rounded-lg p-3 text-left shadow-lg ${
+            align === 'right' ? 'right-0' : 'left-0'
+          }`}
+        >
+          <div className="text-[11.5px] font-semibold text-[var(--text-primary)] mb-1">
+            {entry.term}
+          </div>
+          <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+            {entry.summary}
+          </p>
+        </div>
+      )}
+    </span>
+  );
+};
+
 export interface ToggleSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -76,6 +144,7 @@ export interface ToggleSwitchProps {
   size?: 'sm' | 'md';
   label?: string;
   title?: string;
+  disabled?: boolean;
 }
 
 export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
@@ -85,6 +154,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   size = 'md',
   label,
   title,
+  disabled = false,
 }) => {
   const [pressed, setPressed] = useState(false);
   const palette = ACCENT_MAP[tone];
@@ -103,15 +173,20 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label || title}
+      aria-label={label || title || 'Activer ou désactiver'}
       title={title}
-      onClick={() => onChange(!checked)}
-      onPointerDown={() => setPressed(true)}
+      disabled={disabled}
+      onClick={() => !disabled && onChange(!checked)}
+      onPointerDown={() => !disabled && setPressed(true)}
       onPointerUp={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
       onPointerCancel={() => setPressed(false)}
-      className={`toggle-track relative inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#181A1F]/25 ${trackClass} ${
-        checked ? palette.switchBg : 'bg-[#D6D3CB] hover:bg-[#C9C5BB]'
+      className={`toggle-track relative inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${trackClass} ${
+        disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'
+      } ${
+        checked
+          ? palette.switchStyle
+          : 'bg-[var(--switch-off-bg)] hover:bg-[var(--switch-off-hover)]'
       }`}
     >
       <span
@@ -120,7 +195,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
           height: `${baseThumb}px`,
           transform: `translateX(${thumbX}px)`,
         }}
-        className="toggle-thumb pointer-events-none block rounded-full bg-white shadow-[0_1px_2px_rgba(21,23,26,0.24)]"
+        className="toggle-thumb pointer-events-none block rounded-full bg-[var(--bg-elevated)] shadow-sm"
       />
     </button>
   );
@@ -128,13 +203,18 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
 
 export interface SoftSliderProps {
   label?: string;
+  ariaLabel?: string;
   valueText?: string;
+  unit?: string;
+  infoTerm?: GlossaryTerm;
   min: number;
   max: number;
   step: number;
   value: number;
   defaultValue?: number;
   onChange: (val: number) => void;
+  onCommit?: (val: number) => void;
+  onDragStart?: () => void;
   tone?: AccentTone;
   bipolar?: boolean;
   disabled?: boolean;
@@ -144,15 +224,25 @@ export interface SoftSliderProps {
   title?: string;
 }
 
+function roundToPrecision(val: number, step: number): number {
+  const decimals = Math.max(0, (step.toString().split('.')[1] || '').length + 1);
+  return Number(val.toFixed(Math.min(4, decimals)));
+}
+
 export const SoftSlider: React.FC<SoftSliderProps> = ({
   label,
+  ariaLabel,
   valueText,
+  unit,
+  infoTerm,
   min,
   max,
   step,
   value,
   defaultValue,
   onChange,
+  onCommit,
+  onDragStart,
   tone = 'ink',
   bipolar = false,
   disabled = false,
@@ -161,10 +251,19 @@ export const SoftSlider: React.FC<SoftSliderProps> = ({
   rightHint,
   title,
 }) => {
+  const inputId = useId();
   const palette = ACCENT_MAP[tone];
   const span = max - min || 1;
   const clamped = Math.min(max, Math.max(min, value));
   const pct = ((clamped - min) / span) * 100;
+
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const numberInputRef = useRef<HTMLInputElement | null>(null);
+  const draggingRef = useRef(false);
+
+  const isModified =
+    defaultValue !== undefined && Math.abs(clamped - defaultValue) > Math.max(step * 0.4, 1e-4);
 
   let fillLeft = 0;
   let fillWidth = pct;
@@ -176,51 +275,179 @@ export const SoftSlider: React.FC<SoftSliderProps> = ({
 
   const handleReset = () => {
     if (defaultValue !== undefined && !disabled) {
-      onChange(defaultValue);
+      const next = Math.min(max, Math.max(min, defaultValue));
+      onChange(next);
+      onCommit?.(next);
     }
   };
 
+  const openEditor = () => {
+    if (disabled) return;
+    const dec = Math.max(0, (step.toString().split('.')[1] || '').length);
+    setDraft(clamped.toFixed(dec));
+    setEditing(true);
+  };
+
+  useEffect(() => {
+    if (editing && numberInputRef.current) {
+      numberInputRef.current.focus();
+      numberInputRef.current.select();
+    }
+  }, [editing]);
+
+  const commitDraft = () => {
+    setEditing(false);
+    const parsed = Number(draft.replace(',', '.'));
+    if (!Number.isFinite(parsed)) return;
+    const next = Math.min(max, Math.max(min, roundToPrecision(parsed, step)));
+    onChange(next);
+    onCommit?.(next);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (disabled) return;
+    if ((e.key === 'Backspace' || e.key === 'Delete') && defaultValue !== undefined) {
+      e.preventDefault();
+      handleReset();
+      return;
+    }
+
+    let delta = 0;
+    const fineStep = Math.max(step * 0.2, step >= 1 ? 0.5 : step);
+    const coarseStep = Math.min(span * 0.25, step * 10);
+
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      if (e.shiftKey) {
+        delta = fineStep;
+      } else {
+        return; // let native input handle normal step; commit on keyUp
+      }
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      if (e.shiftKey) {
+        delta = -fineStep;
+      } else {
+        return;
+      }
+    } else if (e.key === 'PageUp') {
+      delta = coarseStep;
+    } else if (e.key === 'PageDown') {
+      delta = -coarseStep;
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      onChange(min);
+      onCommit?.(min);
+      return;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      onChange(max);
+      onCommit?.(max);
+      return;
+    }
+
+    if (delta !== 0) {
+      e.preventDefault();
+      const next = Math.min(max, Math.max(min, roundToPrecision(clamped + delta, fineStep)));
+      onChange(next);
+      onCommit?.(next);
+    }
+  };
+
+  const displayValue =
+    valueText ?? (unit ? `${clamped} ${unit}` : String(clamped));
+
   const resolvedTitle =
     title ||
-    (defaultValue !== undefined ? 'Double-clic pour réinitialiser la valeur par défaut' : undefined);
+    (defaultValue !== undefined
+      ? 'Double-clic pour réinitialiser · Cliquer sur la valeur pour saisir au clavier'
+      : 'Cliquer sur la valeur pour saisir au clavier');
 
   return (
     <div
       className={`flex flex-col transition-opacity duration-150 ${compact ? 'gap-0.5' : 'gap-1'} ${
-        disabled ? 'opacity-40 pointer-events-none' : ''
+        disabled ? 'opacity-45 pointer-events-none' : ''
       }`}
       title={resolvedTitle}
     >
-      {(label || valueText) && (
-        <div className="flex items-baseline justify-between gap-2">
-          {label && (
-            <span
-              onDoubleClick={handleReset}
-              className={`${compact ? 'text-[11px]' : 'text-xs'} font-medium text-[#5C6069] truncate ${
-                defaultValue !== undefined ? 'cursor-pointer hover:text-[#15171A] transition-colors' : ''
-              }`}
-            >
-              {label}
-            </span>
-          )}
-          {valueText && (
-            <span
-              onDoubleClick={handleReset}
-              className={`${compact ? 'text-[10.5px]' : 'text-[11px]'} font-technical font-medium shrink-0 ${palette.text} ${
-                defaultValue !== undefined ? 'cursor-pointer' : ''
-              }`}
-            >
-              {valueText}
-            </span>
-          )}
+      {(label || valueText || unit) && (
+        <div className="flex items-center justify-between gap-1.5 min-h-[18px]">
+          <div className="flex items-center gap-1 min-w-0">
+            {label && (
+              <label
+                htmlFor={inputId}
+                onDoubleClick={handleReset}
+                className={`${compact ? 'text-[11px]' : 'text-xs'} font-medium text-[var(--text-secondary)] truncate ${
+                  defaultValue !== undefined ? 'cursor-pointer hover:text-[var(--text-primary)] transition-colors' : ''
+                }`}
+              >
+                {label}
+              </label>
+            )}
+            {isModified && (
+              <span
+                className="h-1.5 w-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: palette.fill }}
+                title="Valeur modifiée par rapport au défaut"
+              />
+            )}
+            {infoTerm && <InfoTip term={infoTerm} />}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {isModified && (
+              <button
+                type="button"
+                onClick={handleReset}
+                aria-label={`Réinitialiser ${label || 'le paramètre'}`}
+                title="Réinitialiser à la valeur par défaut"
+                className="inline-flex h-4 w-4 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer transition-colors"
+              >
+                <RotateCcw className="h-2.5 w-2.5" />
+              </button>
+            )}
+
+            {editing ? (
+              <input
+                ref={numberInputRef}
+                type="number"
+                min={min}
+                max={max}
+                step="any"
+                aria-label={`Saisie directe : ${label || ariaLabel || 'valeur'}`}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onBlur={commitDraft}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitDraft();
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setEditing(false);
+                  }
+                }}
+                className="font-technical w-16 rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-right text-[11px] font-medium text-[var(--text-primary)]"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={openEditor}
+                onDoubleClick={handleReset}
+                aria-label={`Modifier numériquement ${label || ariaLabel || 'la valeur'} (${displayValue})`}
+                title="Cliquer pour saisir une valeur exacte"
+                className={`${compact ? 'text-[10.5px]' : 'text-[11px]'} font-technical font-medium rounded px-1 py-0.5 -mr-1 hover:bg-[var(--bg-hover)] cursor-text transition-colors ${palette.textClass}`}
+              >
+                {displayValue}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
       <div className="relative flex items-center h-5">
-        <div className="pointer-events-none absolute inset-x-0 h-[3px] rounded-full bg-[#E1DFD8] overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 h-[3px] rounded-full bg-[var(--slider-track)] overflow-hidden">
           {bipolar && min < 0 && max > 0 && (
             <div
-              className="absolute top-0 bottom-0 w-px bg-[#B4B0A6]"
+              className="absolute top-0 bottom-0 w-px bg-[var(--slider-zero)]"
               style={{ left: `${((0 - min) / span) * 100}%` }}
             />
           )}
@@ -235,12 +462,39 @@ export const SoftSlider: React.FC<SoftSliderProps> = ({
         </div>
 
         <input
+          id={inputId}
           type="range"
           min={min}
           max={max}
           step={step}
           value={clamped}
           disabled={disabled}
+          aria-label={ariaLabel || label}
+          aria-valuetext={displayValue}
+          onPointerDown={() => {
+            draggingRef.current = true;
+            onDragStart?.();
+          }}
+          onPointerUp={() => {
+            if (draggingRef.current) {
+              draggingRef.current = false;
+              onCommit?.(clamped);
+            }
+          }}
+          onPointerCancel={() => {
+            draggingRef.current = false;
+          }}
+          onKeyDown={handleKeyDown}
+          onKeyUp={(e) => {
+            if (
+              e.key === 'ArrowLeft' ||
+              e.key === 'ArrowRight' ||
+              e.key === 'ArrowUp' ||
+              e.key === 'ArrowDown'
+            ) {
+              onCommit?.(Number((e.target as HTMLInputElement).value));
+            }
+          }}
           onChange={(e) => onChange(Number(e.target.value))}
           onDoubleClick={handleReset}
           style={
@@ -254,7 +508,7 @@ export const SoftSlider: React.FC<SoftSliderProps> = ({
       </div>
 
       {(leftHint || rightHint) && (
-        <div className="flex items-center justify-between text-[10px] text-[#8E929B] -mt-0.5">
+        <div className="flex items-center justify-between text-[10.5px] text-[var(--text-muted)] -mt-0.5">
           <span>{leftHint}</span>
           <span>{rightHint}</span>
         </div>
@@ -279,6 +533,8 @@ export interface SegmentedControlProps<T extends string> {
   size?: 'xs' | 'sm' | 'md';
   fullWidth?: boolean;
   className?: string;
+  ariaLabel?: string;
+  role?: 'radiogroup' | 'tablist';
 }
 
 export function SegmentedControl<T extends string>({
@@ -288,6 +544,8 @@ export function SegmentedControl<T extends string>({
   size = 'sm',
   fullWidth = false,
   className = '',
+  ariaLabel,
+  role = 'radiogroup',
 }: SegmentedControlProps<T>) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -326,7 +584,7 @@ export function SegmentedControl<T extends string>({
 
   const pad =
     size === 'xs'
-      ? 'px-2.5 py-1 text-[11px]'
+      ? 'px-2.5 py-1 text-[11.5px]'
       : size === 'sm'
       ? 'px-3 py-1 text-xs'
       : 'px-3.5 py-1.5 text-[12.5px]';
@@ -334,20 +592,43 @@ export function SegmentedControl<T extends string>({
   const getActiveTextClass = (tone?: SegmentedOption<T>['activeTone']) => {
     switch (tone) {
       case 'sage':
-        return 'text-[#236744]';
+        return 'text-[var(--accent-sage)]';
       case 'copper':
-        return 'text-[#A84A12]';
+        return 'text-[var(--accent-copper-text)]';
       case 'crimson':
-        return 'text-[#A62828]';
+        return 'text-[var(--accent-crimson)]';
       default:
-        return 'text-[#15171A]';
+        return 'text-[var(--text-primary)]';
     }
   };
+
+  const handleOptionKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx = -1;
+    if (e.key === 'ArrowRight') {
+      nextIdx = (idx + 1) % options.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIdx = (idx - 1 + options.length) % options.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = options.length - 1;
+    }
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      const nextOpt = options[nextIdx];
+      onChange(nextOpt.value);
+      btnRefs.current[nextOpt.value]?.focus();
+    }
+  };
+
+  const itemRole = role === 'tablist' ? 'tab' : 'radio';
 
   return (
     <div
       ref={containerRef}
-      className={`relative inline-flex items-center rounded-[9px] bg-[#E9E7E0] p-[3px] gap-0.5 ${
+      role={role}
+      aria-label={ariaLabel}
+      className={`relative inline-flex items-center rounded-[9px] bg-[var(--bg-well)] p-[3px] gap-0.5 ${
         fullWidth ? 'w-full' : ''
       } ${className}`}
     >
@@ -357,15 +638,16 @@ export function SegmentedControl<T extends string>({
           style={{
             transform: `translateX(${indicator.left - 3}px)`,
             width: `${indicator.width}px`,
+            boxShadow: 'var(--segment-shadow)',
             transition: animateSlide
-              ? 'transform 175ms var(--ease-snappy), width 165ms var(--ease-snappy)'
+              ? 'transform 165ms var(--ease-snappy), width 155ms var(--ease-snappy)'
               : 'none',
           }}
-          className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] rounded-[6.5px] bg-white shadow-[0_1px_2px_rgba(21,23,26,0.09),0_0_0_0.5px_rgba(21,23,26,0.05)] will-change-transform"
+          className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] rounded-[6.5px] bg-[var(--bg-elevated)] will-change-transform"
         />
       )}
 
-      {options.map((opt) => {
+      {options.map((opt, idx) => {
         const isActive = opt.value === value;
         return (
           <button
@@ -374,22 +656,28 @@ export function SegmentedControl<T extends string>({
               btnRefs.current[opt.value] = node;
             }}
             type="button"
+            role={itemRole}
+            aria-selected={role === 'tablist' ? isActive : undefined}
+            aria-checked={role === 'radiogroup' ? isActive : undefined}
             title={opt.title}
             onClick={() => onChange(opt.value)}
-            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[6.5px] font-medium transition-[color,transform] duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap ${pad} ${
+            onKeyDown={(e) => handleOptionKeyDown(e, idx)}
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[6.5px] font-medium transition-[color,transform] duration-140 active:scale-[0.97] cursor-pointer whitespace-nowrap ${pad} ${
               fullWidth ? 'flex-1' : ''
             } ${
               isActive
                 ? getActiveTextClass(opt.activeTone)
-                : 'text-[#666A73] hover:text-[#15171A]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             {opt.icon}
             <span>{opt.label}</span>
             {opt.badge !== undefined && (
               <span
-                className={`font-technical rounded px-1 py-[1px] text-[10px] font-medium leading-none transition-colors duration-150 ${
-                  isActive ? 'bg-[#F3F2EE] text-[#15171A]' : 'bg-black/6 text-[#5C6069]'
+                className={`font-technical rounded px-1 py-[1px] text-[10.5px] font-medium leading-none transition-colors duration-140 ${
+                  isActive
+                    ? 'bg-[var(--bg-well)] text-[var(--text-primary)]'
+                    : 'bg-[var(--bg-hover)] text-[var(--text-secondary)]'
                 }`}
               >
                 {opt.badge}
