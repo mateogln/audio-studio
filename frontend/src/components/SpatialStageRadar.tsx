@@ -450,7 +450,7 @@ export const SpatialStageRadar: React.FC<Props> = ({
             ctx.stroke();
 
             ctx.fillStyle = isTesting
-              ? '#FFFFFF'
+              ? t.textOnCopper
               : chCfg?.mute
               ? t.textMuted
               : t.textPrimary;
@@ -608,7 +608,7 @@ export const SpatialStageRadar: React.FC<Props> = ({
             }}
             className={`btn-primary-motion inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
               isTestActive
-                ? 'btn-active-pulse bg-[var(--accent-copper)] text-white hover:bg-[var(--accent-copper-hover)]'
+                ? 'btn-active-pulse bg-[var(--accent-copper)] text-[var(--text-on-copper)] hover:bg-[var(--accent-copper-hover)]'
                 : 'btn-icon-sweep bg-[var(--bg-ink)] text-[var(--text-on-ink)] hover:bg-[var(--bg-ink-hover)]'
             }`}
           >
@@ -721,7 +721,7 @@ export const SpatialStageRadar: React.FC<Props> = ({
                     title={`Tester ${ch} (${c.gain_db > 0 ? '+' : ''}${c.gain_db.toFixed(1)} dB)`}
                     className={`btn-tactile font-technical rounded-md px-2 py-0.5 text-[10.5px] font-medium cursor-pointer border ${
                       isTesting
-                        ? 'bg-[var(--accent-copper)] text-white border-[var(--accent-copper)]'
+                        ? 'bg-[var(--accent-copper)] text-[var(--text-on-copper)] border-[var(--accent-copper)]'
                         : c.mute
                         ? 'bg-[var(--accent-crimson-soft)] text-[var(--accent-crimson)] border-[var(--accent-crimson-border)] line-through'
                         : c.solo

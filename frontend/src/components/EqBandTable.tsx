@@ -75,7 +75,7 @@ export const EqBandTable: React.FC<Props> = ({
                   <span
                     className={`inline-flex h-5 w-5 items-center justify-center rounded ${
                       isSel
-                        ? 'bg-[var(--accent-copper)] text-white'
+                        ? 'bg-[var(--accent-copper)] text-[var(--text-on-copper)]'
                         : 'bg-[var(--bg-well)] text-[var(--text-secondary)]'
                     }`}
                   >

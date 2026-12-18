@@ -270,7 +270,7 @@ export const TopTransportBar: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => void onPostAction('/api/bluetooth/restore-a2dp', { card_name: hfpCard.card_name })}
-            className="btn-primary-motion rounded-md bg-[var(--accent-copper)] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[var(--accent-copper-hover)] cursor-pointer shrink-0"
+            className="btn-primary-motion rounded-md bg-[var(--accent-copper)] px-3 py-1 text-[11px] font-semibold text-[var(--text-on-copper)] hover:bg-[var(--accent-copper-hover)] cursor-pointer shrink-0"
           >
             Passer en A2DP Hi-Res
           </button>

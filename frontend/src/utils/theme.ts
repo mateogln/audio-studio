@@ -19,6 +19,7 @@ export interface CanvasThemeTokens {
   borderSubtle: string;
   borderStrong: string;
   accentCopper: string;
+  textOnCopper: string;
   accentCopperSoft: string;
   accentSage: string;
   accentAmber: string;
@@ -106,6 +107,7 @@ export function readCanvasThemeTokens(): CanvasThemeTokens {
       borderSubtle: '#DFDCD3',
       borderStrong: '#C6C2B7',
       accentCopper: '#AD531F',
+      textOnCopper: '#FFFFFF',
       accentCopperSoft: '#F9EFE8',
       accentSage: '#246D48',
       accentAmber: '#A6650A',
@@ -160,6 +162,7 @@ export function readCanvasThemeTokens(): CanvasThemeTokens {
     borderSubtle: v('--border-subtle', '#DFDCD3'),
     borderStrong: v('--border-strong', '#C6C2B7'),
     accentCopper: v('--accent-copper', '#AD531F'),
+    textOnCopper: v('--text-on-copper', '#FFFFFF'),
     accentCopperSoft: v('--accent-copper-soft', '#F9EFE8'),
     accentSage: v('--accent-sage', '#246D48'),
     accentAmber: v('--accent-amber', '#A6650A'),

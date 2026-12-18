@@ -185,6 +185,7 @@ export const SpatialControlRack: React.FC<Props> = ({
               <div className="grid grid-cols-2 gap-4">
                 <SoftSlider
                   label="Largeur de scène"
+                  displayScale={100}
                   valueText={`${Math.round(dsp.stereo_width * 100)}%`}
                   min={0.4}
                   max={1.5}
@@ -211,6 +212,7 @@ export const SpatialControlRack: React.FC<Props> = ({
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               <SoftSlider
                 label="Largeur de scène"
+                displayScale={100}
                 valueText={`${Math.round(dsp.stereo_width * 100)}%`}
                 min={0.3}
                 max={1.6}
@@ -222,6 +224,7 @@ export const SpatialControlRack: React.FC<Props> = ({
               <SoftSlider
                 label="Rayon tête (ITD)"
                 infoTerm="ITD"
+                displayScale={100}
                 valueText={`${Math.round(dsp.itd_scale * 100)}%`}
                 min={0.5}
                 max={1.5}
@@ -311,6 +314,7 @@ export const SpatialControlRack: React.FC<Props> = ({
           {dsp.spatial_engine === 'direct' && (
             <SoftSlider
               label="Largeur stéréo Mid/Side"
+              displayScale={100}
               valueText={`${Math.round(dsp.stereo_width * 100)}%`}
               min={0.0}
               max={1.5}
@@ -352,6 +356,7 @@ export const SpatialControlRack: React.FC<Props> = ({
             <SoftSlider
               tone="copper"
               label="Mix"
+              displayScale={100}
               valueText={`${Math.round(dsp.room_mix * 100)}%`}
               min={0}
               max={0.55}
@@ -374,6 +379,7 @@ export const SpatialControlRack: React.FC<Props> = ({
             <SoftSlider
               tone="copper"
               label="Amorti HF"
+              displayScale={100}
               valueText={`${Math.round(dsp.room_damping * 100)}%`}
               min={0.1}
               max={0.9}
@@ -443,6 +449,7 @@ export const SpatialControlRack: React.FC<Props> = ({
           <div className="pt-3.5 grid grid-cols-2 gap-x-4 gap-y-3">
             <SoftSlider
               label="Intensité"
+              displayScale={100}
               valueText={`${Math.round(dsp.upmix_amount * 100)}%`}
               min={0}
               max={1}
@@ -453,6 +460,7 @@ export const SpatialControlRack: React.FC<Props> = ({
             />
             <SoftSlider
               label="Voix centrale (FC)"
+              displayScale={100}
               valueText={`${Math.round(dsp.upmix_center_gain * 100)}%`}
               min={0}
               max={1.2}

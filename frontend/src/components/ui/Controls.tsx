@@ -168,6 +168,13 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   const thumbWidth = pressed ? baseThumb + squishDelta : baseThumb;
   const thumbX = checked ? travel - (pressed ? squishDelta : 0) : 0;
 
+  const thumbBg =
+    checked && tone === 'ink'
+      ? 'bg-[var(--text-on-ink)]'
+      : checked && tone === 'copper'
+      ? 'bg-[var(--text-on-copper)]'
+      : 'bg-[#FFFFFF]';
+
   return (
     <button
       type="button"
@@ -195,7 +202,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
           height: `${baseThumb}px`,
           transform: `translateX(${thumbX}px)`,
         }}
-        className="toggle-thumb pointer-events-none block rounded-full bg-[var(--bg-elevated)] shadow-sm"
+        className={`toggle-thumb pointer-events-none block rounded-full shadow-sm ${thumbBg}`}
       />
     </button>
   );
@@ -206,6 +213,7 @@ export interface SoftSliderProps {
   ariaLabel?: string;
   valueText?: string;
   unit?: string;
+  displayScale?: number;
   infoTerm?: GlossaryTerm;
   min: number;
   max: number;
@@ -234,6 +242,7 @@ export const SoftSlider: React.FC<SoftSliderProps> = ({
   ariaLabel,
   valueText,
   unit,
+  displayScale = 1,
   infoTerm,
   min,
   max,
@@ -283,8 +292,9 @@ export const SoftSlider: React.FC<SoftSliderProps> = ({
 
   const openEditor = () => {
     if (disabled) return;
-    const dec = Math.max(0, (step.toString().split('.')[1] || '').length);
-    setDraft(clamped.toFixed(dec));
+    const scaledStep = step * displayScale;
+    const dec = scaledStep >= 1 ? 0 : Math.max(0, (scaledStep.toString().split('.')[1] || '').length);
+    setDraft((clamped * displayScale).toFixed(dec));
     setEditing(true);
   };
 
@@ -299,7 +309,8 @@ export const SoftSlider: React.FC<SoftSliderProps> = ({
     setEditing(false);
     const parsed = Number(draft.replace(',', '.'));
     if (!Number.isFinite(parsed)) return;
-    const next = Math.min(max, Math.max(min, roundToPrecision(parsed, step)));
+    const raw = parsed / displayScale;
+    const next = Math.min(max, Math.max(min, roundToPrecision(raw, step)));
     onChange(next);
     onCommit?.(next);
   };
@@ -409,8 +420,8 @@ export const SoftSlider: React.FC<SoftSliderProps> = ({
               <input
                 ref={numberInputRef}
                 type="number"
-                min={min}
-                max={max}
+                min={min * displayScale}
+                max={max * displayScale}
                 step="any"
                 aria-label={`Saisie directe : ${label || ariaLabel || 'valeur'}`}
                 value={draft}

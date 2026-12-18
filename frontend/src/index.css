@@ -29,6 +29,7 @@
   --accent-copper: #AD531F;
   --accent-copper-hover: #924417;
   --accent-copper-text: #964415;
+  --text-on-copper: #FFFFFF;
   --accent-copper-soft: #F9EFE8;
   --accent-copper-border: rgba(173, 83, 31, 0.28);
 
@@ -126,6 +127,7 @@
   --accent-copper: #E5A16D;
   --accent-copper-hover: #EEB487;
   --accent-copper-text: #EAA978;
+  --text-on-copper: #141619;
   --accent-copper-soft: rgba(229, 161, 109, 0.14);
   --accent-copper-border: rgba(229, 161, 109, 0.34);
 

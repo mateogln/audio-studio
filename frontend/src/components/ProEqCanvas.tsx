@@ -867,7 +867,7 @@ export const ProEqCanvas: React.FC<Props> = ({
             ctx.fillStyle = !b.enabled
               ? t.textMuted
               : isSel || isDragging
-              ? '#FFFFFF'
+              ? t.textOnCopper
               : t.textPrimary;
             ctx.font = `600 9.5px ${t.monoFont}`;
             ctx.textAlign = 'center';
@@ -1546,7 +1546,7 @@ export const ProEqCanvas: React.FC<Props> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="font-technical inline-flex h-5 w-5 items-center justify-center rounded bg-[var(--accent-copper)] text-[10.5px] font-semibold text-white shrink-0">
+                  <span className="font-technical inline-flex h-5 w-5 items-center justify-center rounded bg-[var(--accent-copper)] text-[10.5px] font-semibold text-[var(--text-on-copper)] shrink-0">
                     {selectedBandIndex + 1}
                   </span>
                   <span className="font-technical text-[11px] font-medium text-[var(--text-secondary)] truncate">
@@ -1692,7 +1692,7 @@ export const ProEqCanvas: React.FC<Props> = ({
                   title={`Bande ${idx + 1} : ${formatFreq(b.freq_hz)}, ${b.gain_db > 0 ? '+' : ''}${b.gain_db.toFixed(1)} dB, Q ${b.q.toFixed(2)}`}
                   className={`btn-tactile font-technical inline-flex items-center gap-1 h-7 min-w-7 px-2 rounded-md text-[11px] font-medium cursor-pointer border ${
                     isSel
-                      ? 'bg-[var(--accent-copper)] text-white border-[var(--accent-copper)]'
+                      ? 'bg-[var(--accent-copper)] text-[var(--text-on-copper)] border-[var(--accent-copper)]'
                       : b.enabled
                       ? 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                       : 'bg-transparent border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'

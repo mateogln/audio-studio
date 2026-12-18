@@ -194,7 +194,7 @@ export const ImportAutoEqModal: React.FC<{
             type="button"
             onClick={handleConfirm}
             disabled={busy || !rawText.trim()}
-            className="btn-primary-motion rounded-lg bg-[var(--accent-copper)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-copper-hover)] disabled:opacity-40 cursor-pointer"
+            className="btn-primary-motion rounded-lg bg-[var(--accent-copper)] px-4 py-1.5 text-xs font-semibold text-[var(--text-on-copper)] hover:bg-[var(--accent-copper-hover)] disabled:opacity-40 cursor-pointer"
           >
             {busy ? 'Importation…' : 'Importer et appliquer'}
           </button>
