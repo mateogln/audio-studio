@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DspState, StudioFullState, TelemetryFrame } from '../types';
 
+export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'error';
+
 function applyOptimisticAction(
   prev: StudioFullState,
   url: string,
@@ -75,6 +77,16 @@ function applyOptimisticAction(
     };
   }
 
+  if (url === '/api/device/quantum' && typeof b.quantum === 'number') {
+    return {
+      ...prev,
+      hardware: {
+        ...prev.hardware,
+        quantum: b.quantum,
+      },
+    };
+  }
+
   if (
     url === '/api/device/volume' &&
     typeof b.sink_name === 'string' &&
@@ -124,36 +136,46 @@ function applyOptimisticAction(
 export function useStudioSocket() {
   const [fullState, setFullState] = useState<StudioFullState | null>(null);
   const [connected, setConnected] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const telemetryRef = useRef<TelemetryFrame | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const hasStateRef = useRef(false);
   const pendingPatchRef = useRef<Partial<DspState>>({});
   const patchTimerRef = useRef<number | null>(null);
-  // Monotonic sequence to ignore stale out-of-order HTTP responses during rapid switching
   const actionSeqRef = useRef(0);
   const patchSeqRef = useRef(0);
   const lastLocalEditTsRef = useRef(0);
+
+  const dismissError = useCallback(() => {
+    setErrorMsg(null);
+  }, []);
 
   const fetchFullState = useCallback(async () => {
     try {
       const res = await fetch('/api/state');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: StudioFullState = await res.json();
+      hasStateRef.current = true;
       setFullState(data);
       setErrorMsg(null);
     } catch (err) {
-      setErrorMsg(String(err));
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+      if (!hasStateRef.current) {
+        setConnectionStatus('error');
+      }
     }
   }, []);
 
   useEffect(() => {
-    fetchFullState();
+    void fetchFullState();
     let alive = true;
     let reconnectTimer: number | null = null;
 
     const connect = () => {
       if (!alive) return;
+      setConnectionStatus(hasStateRef.current ? 'reconnecting' : 'connecting');
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const ws = new WebSocket(`${proto}//${window.location.host}/ws`);
       wsRef.current = ws;
@@ -161,6 +183,7 @@ export function useStudioSocket() {
       ws.onopen = () => {
         if (!alive) return;
         setConnected(true);
+        setConnectionStatus('connected');
         setErrorMsg(null);
       };
 
@@ -168,9 +191,9 @@ export function useStudioSocket() {
         try {
           const msg = JSON.parse(ev.data);
           if (msg.type === 'state') {
+            hasStateRef.current = true;
             setFullState(msg.data as StudioFullState);
           } else if (msg.type === 'dsp_ack') {
-            // Avoid overwriting a newer optimistic drag/click frame that hasn't flushed yet
             if (
               Object.keys(pendingPatchRef.current).length === 0 &&
               performance.now() - lastLocalEditTsRef.current > 45
@@ -188,6 +211,7 @@ export function useStudioSocket() {
       ws.onclose = () => {
         if (!alive) return;
         setConnected(false);
+        setConnectionStatus(hasStateRef.current ? 'reconnecting' : 'error');
         wsRef.current = null;
         reconnectTimer = window.setTimeout(connect, 1000);
       };
@@ -226,8 +250,8 @@ export function useStudioSocket() {
           const d = await res.json();
           setFullState((prev) => (prev ? { ...prev, dsp: d.dsp } : prev));
         }
-      } catch {
-        // ignore
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
       }
     }
   }, []);
@@ -275,22 +299,25 @@ export function useStudioSocket() {
   );
 
   const postAction = useCallback(
-    async (url: string, body?: unknown) => {
+    async (url: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') => {
       const seq = ++actionSeqRef.current;
-      // Instant 0ms optimistic state reflection for mode/preset/hardware switches
-      setFullState((prev) => (prev ? applyOptimisticAction(prev, url, body) : prev));
+      if (method === 'POST') {
+        setFullState((prev) => (prev ? applyOptimisticAction(prev, url, body) : prev));
+      }
 
       const res = await fetch(url, {
-        method: 'POST',
+        method,
         headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        const detail = data.detail || `Erreur HTTP ${res.status}`;
+        setErrorMsg(detail);
         void fetchFullState();
-        throw new Error(data.detail || `Erreur HTTP ${res.status}`);
+        throw new Error(detail);
       }
-      // Only commit server snapshot if no newer user action superseded this request
+      setErrorMsg(null);
       if (seq === actionSeqRef.current) {
         if (data && data.dsp && data.hardware) {
           setFullState(data as StudioFullState);
@@ -307,7 +334,9 @@ export function useStudioSocket() {
     fullState,
     setFullState,
     connected,
+    connectionStatus,
     errorMsg,
+    dismissError,
     telemetryRef,
     patchDsp,
     postAction,

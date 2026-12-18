@@ -1,8 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Headphones } from 'lucide-react';
+import { Headphones, Minimize2 } from 'lucide-react';
 import { ActiveStreamsPanel } from './components/ActiveStreamsPanel';
+import { CompactDeck } from './components/CompactDeck';
 import { MasteringMeterDock } from './components/MasteringMeterDock';
-import { ImportAutoEqModal, ImportPresetModal, SavePresetModal } from './components/Modals';
+import {
+  ImportAutoEqModal,
+  ImportPresetModal,
+  SavePresetModal,
+  WelcomeGuideModal,
+} from './components/Modals';
 import { ProEqCanvas } from './components/ProEqCanvas';
 import { SpatialControlRack } from './components/SpatialControlRack';
 import { SpatialStageRadar } from './components/SpatialStageRadar';
@@ -10,6 +16,7 @@ import { StatusFooter } from './components/StatusFooter';
 import { type StudioTab, TopTransportBar } from './components/TopTransportBar';
 import { useAnimatedPresence } from './components/ui/Controls';
 import { useStudioSocket } from './hooks/useStudioSocket';
+import { useTheme } from './utils/theme';
 
 const TAB_ORDER: Record<StudioTab, number> = {
   eq: 0,
@@ -17,7 +24,9 @@ const TAB_ORDER: Record<StudioTab, number> = {
   studio: 2,
 };
 
-type ModalKind = 'autoeq' | 'save_preset' | 'import_preset';
+const GUIDE_SEEN_KEY = 'xm2-guide-seen';
+
+type ModalKind = 'autoeq' | 'save_preset' | 'import_preset' | 'guide';
 
 function getInitialTab(): StudioTab {
   if (typeof window === 'undefined') return 'eq';
@@ -26,12 +35,36 @@ function getInitialTab(): StudioTab {
   return 'eq';
 }
 
+function readGuideSeen(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(GUIDE_SEEN_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
 export function App() {
-  const { fullState, setFullState, connected, errorMsg, telemetryRef, patchDsp, postAction } =
-    useStudioSocket();
+  const {
+    fullState,
+    setFullState,
+    connected,
+    connectionStatus,
+    errorMsg,
+    dismissError,
+    telemetryRef,
+    patchDsp,
+    postAction,
+    refreshState,
+  } = useStudioSocket();
+
+  const { themePreference, resolvedTheme, setThemePreference } = useTheme();
 
   const [activeTab, setActiveTab] = useState<StudioTab>(getInitialTab);
   const [tabDirection, setTabDirection] = useState<'none' | 'left' | 'right'>('none');
+  const [focusMode, setFocusMode] = useState(false);
+  const [compactMode, setCompactMode] = useState(false);
+  const [guideDismissed, setGuideDismissed] = useState(readGuideSeen);
 
   const [modal, setModal] = useState<ModalKind | null>(null);
   const lastModalRef = useRef<ModalKind | null>(null);
@@ -44,45 +77,61 @@ export function App() {
   const toastTimerRef = useRef<number | null>(null);
   const toastPresence = useAnimatedPresence(toast !== null, 180);
 
-  const handleTabChange = useCallback(
-    (nextTab: StudioTab) => {
-      setActiveTab((prev) => {
-        if (nextTab === prev) return prev;
-        setTabDirection(TAB_ORDER[nextTab] > TAB_ORDER[prev] ? 'right' : 'left');
-        return nextTab;
-      });
-    },
-    []
-  );
+  const handleTabChange = useCallback((nextTab: StudioTab) => {
+    setActiveTab((prev) => {
+      if (nextTab === prev) return prev;
+      setTabDirection(TAB_ORDER[nextTab] > TAB_ORDER[prev] ? 'right' : 'left');
+      return nextTab;
+    });
+  }, []);
 
-  // Global non-intrusive pro-audio keyboard shortcuts: 1/2/3 ateliers, B for instant blind A/B
+  const dismissGuideForever = useCallback(() => {
+    setGuideDismissed(true);
+    try {
+      window.localStorage.setItem(GUIDE_SEEN_KEY, '1');
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Global non-intrusive studio keyboard shortcuts: 1/2/3 ateliers, B A/B Match, F Focus, M Compact
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (modal !== null || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (modal !== null) return;
       const target = e.target as HTMLElement | null;
-      if (
+      const isEditing = Boolean(
         target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+      );
+
+      if (e.metaKey || e.ctrlKey || e.altKey || isEditing) return;
+
       if (e.key === '1') {
+        setCompactMode(false);
         handleTabChange('eq');
       } else if (e.key === '2') {
+        setCompactMode(false);
         handleTabChange('spatial');
       } else if (e.key === '3') {
+        setCompactMode(false);
         handleTabChange('studio');
       } else if ((e.key === 'b' || e.key === 'B') && fullState) {
         const nextMode = fullState.dsp.bypass_mode === 'off' ? 'loudness_match' : 'off';
         patchDsp({ bypass_mode: nextMode }, true);
+      } else if (e.key === 'f' || e.key === 'F') {
+        if (!compactMode) setFocusMode((v) => !v);
+      } else if (e.key === 'm' || e.key === 'M') {
+        setCompactMode((v) => !v);
+      } else if (e.key === '?') {
+        setModal('guide');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modal, fullState, handleTabChange, patchDsp]);
+  }, [modal, fullState, compactMode, handleTabChange, patchDsp]);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -90,11 +139,15 @@ export function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
   };
 
-  const safePostAction = async (url: string, body?: unknown) => {
+  const safePostAction = async (
+    url: string,
+    body?: unknown,
+    method: 'POST' | 'DELETE' = 'POST'
+  ) => {
     try {
-      return await postAction(url, body);
+      return await postAction(url, body, method);
     } catch (e) {
-      notify(String(e));
+      notify(e instanceof Error ? e.message : String(e));
       return undefined;
     }
   };
@@ -114,15 +167,28 @@ export function App() {
 
   if (!fullState) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#F5F4F0] text-[#15171A] gap-3">
-        <Headphones className="h-5 w-5 text-[#C2591A] animate-pulse" />
-        <div className="flex flex-col items-center gap-0.5">
-          <div className="font-display text-sm font-semibold text-[#15171A]">XM2 Studio</div>
-          <div className="font-technical text-[11px] text-[#8E929B]">Initialisation PipeWire…</div>
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] gap-3 p-6">
+        <Headphones className="h-6 w-6 text-[var(--accent-copper)] animate-pulse" />
+        <div className="flex flex-col items-center gap-1 text-center">
+          <div className="font-display text-sm font-semibold text-[var(--text-primary)]">
+            XM2 Spatial Studio
+          </div>
+          <div className="font-technical text-[11.5px] text-[var(--text-muted)]">
+            {connectionStatus === 'error'
+              ? 'Serveur studio inaccessible — vérifiez que le backend est lancé.'
+              : 'Initialisation du moteur DSP PipeWire…'}
+          </div>
         </div>
         {errorMsg && (
-          <div className="rounded-md bg-[#FDF2F2] border border-[#B83232]/25 px-3 py-1 text-xs text-[#A62828]">
-            {errorMsg}
+          <div className="flex items-center gap-2 rounded-lg bg-[var(--accent-crimson-soft)] border border-[var(--accent-crimson-border)] px-3 py-1.5 text-xs text-[var(--accent-crimson)]">
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => void refreshState()}
+              className="font-semibold underline cursor-pointer"
+            >
+              Réessayer
+            </button>
           </div>
         )}
       </div>
@@ -140,89 +206,152 @@ export function App() {
   const renderedModal = modal ?? lastModalRef.current;
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#F5F4F0] text-[#15171A] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
       <TopTransportBar
         activeTab={activeTab}
-        onChangeTab={handleTabChange}
+        onChangeTab={(tab) => {
+          setCompactMode(false);
+          handleTabChange(tab);
+        }}
         dsp={dsp}
         hardware={hardware}
         presets={presets}
         connected={connected}
+        connectionStatus={connectionStatus}
+        errorMsg={errorMsg}
+        onDismissError={dismissError}
+        onRetryConnection={() => void refreshState()}
         onPatchDsp={patchDsp}
         onPostAction={safePostAction}
         onOpenSavePreset={() => setModal('save_preset')}
         onOpenImportPreset={() => setModal('import_preset')}
+        themePreference={themePreference}
+        onChangeTheme={setThemePreference}
+        focusMode={focusMode}
+        onToggleFocusMode={() => setFocusMode((v) => !v)}
+        compactMode={compactMode}
+        onToggleCompactMode={() => setCompactMode((v) => !v)}
+        onOpenGuide={() => setModal('guide')}
+        showGuideBanner={!guideDismissed}
+        onDismissGuideBanner={dismissGuideForever}
       />
 
-      {/* Main Focused Atelier Area with Directional Spatial Continuity */}
-      <main className="flex-1 min-h-0 px-5 py-4 flex flex-col">
-        {activeTab === 'eq' && (
-          <div key="tab-eq" className={`flex-1 min-h-0 flex flex-col ${viewAnimClass}`}>
-            <ProEqCanvas
-              dsp={dsp}
-              presets={presets}
-              autoeqProfiles={autoeq_profiles}
-              telemetryRef={telemetryRef}
-              onPatchDsp={patchDsp}
-              onPostAction={safePostAction}
-              onOpenImportAutoEq={() => setModal('autoeq')}
-            />
-          </div>
-        )}
+      {/* Main Focused Atelier Area */}
+      <main
+        className={`flex-1 min-h-0 flex flex-col overflow-y-auto lg:overflow-hidden ${
+          focusMode ? 'px-2.5 py-2' : 'px-3 sm:px-4 lg:px-5 py-3 lg:py-4'
+        }`}
+      >
+        {compactMode ? (
+          <CompactDeck
+            dsp={dsp}
+            hardware={hardware}
+            presets={presets}
+            autoeqProfiles={autoeq_profiles}
+            connected={connected}
+            onPatchDsp={patchDsp}
+            onPostAction={safePostAction}
+            onExitCompact={() => setCompactMode(false)}
+          />
+        ) : (
+          <>
+            {focusMode && activeTab !== 'eq' && (
+              <div className="mb-2 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setFocusMode(false)}
+                  className="btn-tactile inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <Minimize2 className="h-3 w-3" />
+                  <span>Quitter Focus (F)</span>
+                </button>
+              </div>
+            )}
 
-        {activeTab === 'spatial' && (
-          <div
-            key="tab-spatial"
-            className={`flex-1 min-h-0 grid grid-cols-12 gap-4 ${viewAnimClass}`}
-          >
-            <div className="col-span-12 lg:col-span-7 flex flex-col min-h-0">
-              <SpatialStageRadar
-                dsp={dsp}
-                telemetryRef={telemetryRef}
-                onPatchDsp={patchDsp}
-              />
-            </div>
-            <div className="col-span-12 lg:col-span-5 flex flex-col min-h-0">
-              <SpatialControlRack
-                dsp={dsp}
-                hrirProfiles={hrir_profiles}
-                telemetryRef={telemetryRef}
-                onPatchDsp={patchDsp}
-                onUploadHrir={handleUploadHrir}
-              />
-            </div>
-          </div>
-        )}
+            {activeTab === 'eq' && (
+              <div key="tab-eq" className={`flex-1 min-h-0 flex flex-col ${viewAnimClass}`}>
+                <ProEqCanvas
+                  dsp={dsp}
+                  presets={presets}
+                  autoeqProfiles={autoeq_profiles}
+                  telemetryRef={telemetryRef}
+                  onPatchDsp={patchDsp}
+                  onPostAction={safePostAction}
+                  onOpenImportAutoEq={() => setModal('autoeq')}
+                />
+              </div>
+            )}
 
-        {activeTab === 'studio' && (
-          <div
-            key="tab-studio"
-            className={`flex-1 min-h-0 grid grid-cols-12 gap-4 ${viewAnimClass}`}
-          >
-            <div className="col-span-12 lg:col-span-7 flex flex-col min-h-0">
-              <MasteringMeterDock
-                dsp={dsp}
-                telemetryRef={telemetryRef}
-                onPatchDsp={patchDsp}
-              />
-            </div>
-            <div className="col-span-12 lg:col-span-5 flex flex-col min-h-0">
-              <ActiveStreamsPanel
-                streams={hardware.active_streams}
-                dsp={dsp}
-                hardware={hardware}
-                onPatchDsp={patchDsp}
-                onPostAction={safePostAction}
-              />
-            </div>
-          </div>
+            {activeTab === 'spatial' && (
+              <div
+                key="tab-spatial"
+                className={`flex-1 min-h-0 grid grid-cols-12 gap-3 lg:gap-4 ${viewAnimClass}`}
+              >
+                <div
+                  className={`${
+                    focusMode ? 'col-span-12' : 'col-span-12 lg:col-span-7'
+                  } flex flex-col min-h-[340px] lg:min-h-0`}
+                >
+                  <SpatialStageRadar
+                    dsp={dsp}
+                    telemetryRef={telemetryRef}
+                    onPatchDsp={patchDsp}
+                  />
+                </div>
+                {!focusMode && (
+                  <div className="col-span-12 lg:col-span-5 flex flex-col min-h-0">
+                    <SpatialControlRack
+                      dsp={dsp}
+                      hrirProfiles={hrir_profiles}
+                      telemetryRef={telemetryRef}
+                      onPatchDsp={patchDsp}
+                      onUploadHrir={handleUploadHrir}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'studio' && (
+              <div
+                key="tab-studio"
+                className={`flex-1 min-h-0 grid grid-cols-12 gap-3 lg:gap-4 ${viewAnimClass}`}
+              >
+                <div
+                  className={`${
+                    focusMode ? 'col-span-12' : 'col-span-12 lg:col-span-7'
+                  } flex flex-col min-h-[340px] lg:min-h-0`}
+                >
+                  <MasteringMeterDock
+                    dsp={dsp}
+                    telemetryRef={telemetryRef}
+                    onPatchDsp={patchDsp}
+                  />
+                </div>
+                {!focusMode && (
+                  <div className="col-span-12 lg:col-span-5 flex flex-col min-h-0">
+                    <ActiveStreamsPanel
+                      streams={hardware.active_streams}
+                      dsp={dsp}
+                      hardware={hardware}
+                      onPatchDsp={patchDsp}
+                      onPostAction={safePostAction}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </main>
 
       <StatusFooter
         dsp={dsp}
+        hardware={hardware}
+        connected={connected}
         autoeqProfiles={autoeq_profiles}
         telemetryRef={telemetryRef}
+        resolvedTheme={resolvedTheme}
         onToggleEco={() => {
           const next = !dsp.telemetry_enabled;
           patchDsp({ telemetry_enabled: next }, true);
@@ -232,7 +361,9 @@ export function App() {
 
       {toastPresence.rendered && (
         <div
-          className={`fixed bottom-12 left-1/2 z-50 rounded-lg bg-[#181A1F] px-3.5 py-2 text-xs font-medium text-white shadow-lg ${
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-12 left-1/2 z-50 rounded-lg bg-[var(--bg-ink)] px-3.5 py-2 text-xs font-medium text-[var(--text-on-ink)] shadow-lg ${
             toastPresence.closing ? 'animate-toast-out' : 'animate-toast-in'
           }`}
         >
@@ -270,6 +401,14 @@ export function App() {
             await postAction('/api/preset/import', { raw_json: rawJson });
             notify('Profil JSON importé');
           }}
+        />
+      )}
+
+      {modalPresence.rendered && renderedModal === 'guide' && (
+        <WelcomeGuideModal
+          closing={modalPresence.closing}
+          onClose={() => setModal(null)}
+          onDismissForever={dismissGuideForever}
         />
       )}
     </div>
